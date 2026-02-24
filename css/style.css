@@ -162,8 +162,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--spacing-md);
-  min-height: 70px;
+  padding: var(--spacing-sm);
+  min-height: 20px;
 }
 
 .series-item:hover {
@@ -232,15 +232,17 @@ body {
 }
 
 .patient-details {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--spacing-sm);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
   font-size: 0.875rem;
+  align-items: center;
 }
 
 .patient-detail-item {
   display: flex;
-  flex-direction: column;
+  gap: var(--spacing-xs);
+  align-items: baseline;
 }
 
 .patient-detail-label {
@@ -248,13 +250,18 @@ body {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  margin-bottom: var(--spacing-xs);
+  white-space: nowrap;
 }
 
 .patient-detail-value {
   color: var(--text-primary);
   font-weight: 500;
   word-break: break-word;
+}
+
+.patient-detail-item .separator {
+  margin: 0 var(--spacing-xs);
+  color: var(--border-color);
 }
 
 .patient-details .placeholder {
@@ -277,6 +284,7 @@ body {
   border-radius: var(--radius-md);
   overflow: hidden;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  min-height: 0;
 }
 
 .image-wrapper {
@@ -578,27 +586,47 @@ body {
 }
 
 @media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-xs);
+  }
+
+  .header-info {
+    text-align: left;
+    font-size: 0.7rem;
+  }
+
   .main-content {
     flex-direction: column;
   }
 
   .series-panel {
     width: 100%;
-    height: 120px;
-    flex-direction: row;
-    overflow-x: auto;
-    overflow-y: hidden;
+    height: auto;
+    max-height: 120px;
+    padding: var(--spacing-sm);
+  }
+
+  .series-panel h2 {
+    font-size: 0.85rem;
+    margin-bottom: var(--spacing-xs);
   }
 
   .series-grid {
-    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-    gap: var(--spacing-sm);
+    display: flex;
     flex-direction: row;
+    gap: var(--spacing-sm);
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-right: var(--spacing-md);
+    -webkit-overflow-scrolling: touch;
   }
 
   .series-item {
-    min-width: 80px;
-    min-height: 80px;
+    flex-shrink: 0;
+    min-width: 100px;
+    min-height: 20px;
   }
 
   .viewer-panel {
@@ -607,19 +635,22 @@ body {
 
   .patient-card {
     padding: var(--spacing-sm);
-    max-height: 100px;
+    min-height: 100px;
+    max-height: 120px;
     overflow-y: auto;
   }
 
   .patient-card h3 {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     margin-bottom: var(--spacing-xs);
+    padding-bottom: var(--spacing-xs);
   }
 
   .patient-details {
-    grid-template-columns: repeat(2, 1fr);
+    flex-direction: column;
     gap: var(--spacing-xs);
-    font-size: 0.75rem;
+    font-size: 0.7rem;
+    align-items: flex-start;
   }
 
   .image-controls {
@@ -690,7 +721,7 @@ body {
 
   .series-item {
     min-width: 70px;
-    min-height: 70px;
+    min-height: 20px;
   }
 
   .patient-card {

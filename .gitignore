@@ -33,3 +33,4 @@ SERIES/
 # Environment
 .env
 .env.local
+.htaccess

@@ -147,21 +147,39 @@ class UIManager {
    * Setup touch controls for mobile
    */
   setupTouchControls() {
+    let touchStartX = 0;
     let touchStartY = 0;
 
     this.canvas.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
     }, false);
 
     this.canvas.addEventListener('touchend', (e) => {
+      const touchEndX = e.changedTouches[0].clientX;
       const touchEndY = e.changedTouches[0].clientY;
-      const diff = touchStartY - touchEndY;
+      const diffX = touchStartX - touchEndX;
+      const diffY = touchStartY - touchEndY;
 
       const threshold = 50;
-      if (diff > threshold) {
-        this.handleNextImage();
-      } else if (diff < -threshold) {
-        this.handlePreviousImage();
+
+      // Determine if swipe is more horizontal or vertical
+      if (Math.abs(diffX) > Math.abs(diffY)) {
+        // Horizontal swipe
+        if (diffX > threshold) {
+          // Swipe left - next image
+          this.handleNextImage();
+        } else if (diffX < -threshold) {
+          // Swipe right - previous image
+          this.handlePreviousImage();
+        }
+      } else {
+        // Vertical swipe
+        if (diffY > threshold) {
+          this.handleNextImage();
+        } else if (diffY < -threshold) {
+          this.handlePreviousImage();
+        }
       }
     }, false);
   }
