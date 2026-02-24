@@ -249,12 +249,18 @@ class DicomUtils {
    */
   static getWindowSettings(dataSet) {
     try {
-      const windowCenter = parseFloat(dataSet.string('x00401050') || '0');
-      const windowWidth = parseFloat(dataSet.string('x00401060') || '400');
+      // Window Center (0028,1050) and Window Width (0028,1051)
+      const centerStr = dataSet.string('x00281050');
+      const widthStr = dataSet.string('x00281051');
+
+      // These can be multi-valued (backslash separated), use first value
+      const windowCenter = centerStr ? parseFloat(centerStr.split('\\')[0]) : null;
+      const windowWidth = widthStr ? parseFloat(widthStr.split('\\')[0]) : null;
+
       return { windowCenter, windowWidth };
     } catch (error) {
       console.warn('Error getting window settings:', error);
-      return { windowCenter: 0, windowWidth: 400 };
+      return { windowCenter: null, windowWidth: null };
     }
   }
 

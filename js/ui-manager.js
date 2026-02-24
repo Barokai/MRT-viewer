@@ -266,6 +266,10 @@ class UIManager {
       // fetchDicomFile returns Uint8Array, we need .buffer for typed array creation
       dataSet.arrayBuffer = arrayBuffer.buffer || arrayBuffer;
 
+      // Get DICOM-specified window settings
+      const dicomWindowSettings = DicomUtils.getWindowSettings(dataSet);
+      console.log('DICOM window settings:', dicomWindowSettings);
+
       // Extract pixel data first
       let dims = DicomUtils.getImageDimensions(dataSet);
       const pixelData = this.extractPixelData(dataSet, dims);
@@ -311,7 +315,7 @@ class UIManager {
       const window = this.loader.getWindow();
 
       // Apply windowing and render
-      this.renderPixelData(ctx, pixelData, dims, window);
+      this.renderPixelData(ctx, pixelData, dims, window, dicomWindowSettings);
 
       // Update info
       const meta = imageObj.metadata;
@@ -558,7 +562,7 @@ class UIManager {
   /**
    * Render pixel data to canvas with windowing
    */
-  renderPixelData(ctx, pixelData, dims, windowSettings) {
+  renderPixelData(ctx, pixelData, dims, windowSettings, dicomWindowSettings = {}) {
     // Check if this is RGB data (3 values per pixel)
     const expectedPixels = dims.rows * dims.columns;
     const actualValues = pixelData.length;
@@ -597,22 +601,37 @@ class UIManager {
     const imageData = ctx.createImageData(dims.columns, dims.rows);
     const data = imageData.data;
 
-    // Calculate window level mapping
-    // Use actual data range for initial display (auto-windowing)
+    // Calculate data range for auto-windowing
     const dataRange = maxVal - minVal;
-    const isDefaultSettings = (windowSettings.center === 0 || windowSettings.center === undefined) &&
-      (windowSettings.width === 400 || windowSettings.width === undefined);
+
+    // Get current UI window settings
+    const currentWindow = this.loader.getWindow();
+
+    // Determine which window settings to use:
+    // 1. If user hasn't adjusted sliders (still at defaults), use DICOM settings if available
+    // 2. Otherwise use user's slider settings
+    // 3. Fall back to auto-windowing
+    const isDefaultSettings = (currentWindow.center === 0 || currentWindow.center === undefined) &&
+      (currentWindow.width === 400 || currentWindow.width === undefined);
 
     let wl, ww;
-    if (isDefaultSettings && dataRange > 400) {
-      // Auto-window: use slightly wider than data range to improve contrast
-      // This prevents annotations from getting washed out
-      wl = (maxVal + minVal) / 2;
-      ww = dataRange * 1.2; // 20% wider window for better contrast
+    if (isDefaultSettings) {
+      // User hasn't changed sliders - use DICOM settings or auto-window
+      if (dicomWindowSettings.windowCenter !== null && dicomWindowSettings.windowWidth !== null) {
+        wl = dicomWindowSettings.windowCenter;
+        ww = dicomWindowSettings.windowWidth;
+        console.log('Using DICOM window settings');
+      } else {
+        // Auto-window based on actual data range
+        wl = (maxVal + minVal) / 2;
+        ww = dataRange * 1.2; // 20% wider window for better contrast
+        console.log('Using auto-windowing based on data range');
+      }
     } else {
-      // Use provided settings
-      wl = windowSettings.center;
-      ww = windowSettings.width;
+      // Use user's slider settings
+      wl = currentWindow.center;
+      ww = currentWindow.width;
+      console.log('Using user slider settings');
     }
 
     const min = wl - ww / 2;
