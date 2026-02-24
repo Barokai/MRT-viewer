@@ -694,45 +694,58 @@ class UIManager {
     const patientInfo = this.loader.getPatientInfo();
 
     if (!patientInfo) {
-      this.patientDetails.innerHTML = '<p class="placeholder">No patient information available</p>';
+      document.getElementById('headerPatientInfo').innerHTML = '<span class="placeholder">No patient data loaded</span>';
+      this.patientDetails.innerHTML = '<p class="placeholder">No series information available</p>';
       return;
     }
 
-    let html = '';
+    // Update header with static patient info
+    const patientName = patientInfo.patientName || 'Unknown';
+    const patientID = patientInfo.patientID || 'N/A';
+    const patientSex = patientInfo.patientSex || '';
+    const patientAge = patientInfo.patientAge || '';
+    const studyDate = patientInfo.studyDate || '';
 
-    const fields = [
-      { key: 'patientName', label: 'Patient Name' },
-      { key: 'patientID', label: 'Patient ID' },
-      { key: 'patientSex', label: 'Sex' },
-      { key: 'patientAge', label: 'Age' },
-      { key: 'studyDate', label: 'Study Date' },
+    const demographicInfo = [];
+    if (patientSex) demographicInfo.push(patientSex);
+    if (patientAge) demographicInfo.push(patientAge);
+    if (studyDate) demographicInfo.push(studyDate);
+
+    const headerHtml = `
+      <strong>${patientName}</strong> 
+      <span class="separator">|</span> 
+      ID: ${patientID}
+      ${demographicInfo.length > 0 ? '<span class="separator">|</span>' : ''}
+      ${demographicInfo.join(' • ')}
+    `;
+    document.getElementById('headerPatientInfo').innerHTML = headerHtml;
+
+    // Update card with series-specific info only
+    const seriesFields = [
       { key: 'seriesDescription', label: 'Series Description' },
       { key: 'modality', label: 'Modality' },
-      { key: 'sliceThickness', label: 'Slice Thickness' }
+      { key: 'sliceThickness', label: 'Slice Thickness' },
+      { key: 'seriesNumber', label: 'Series Number' }
     ];
 
-    for (const field of fields) {
+    let html = '';
+    for (const field of seriesFields) {
       const value = patientInfo[field.key];
       if (value) {
         html += `
-                    <div class="patient-detail-item">
-                        <span class="patient-detail-label">${field.label}</span>
-                        <span class="patient-detail-value">${value}</span>
-                    </div>
-                `;
+          <div class="patient-detail-item">
+            <span class="patient-detail-label">${field.label}</span>
+            <span class="patient-detail-value">${value}</span>
+          </div>
+        `;
       }
     }
 
     if (!html) {
-      this.patientDetails.innerHTML = '<p class="placeholder">Patient data not available</p>';
+      this.patientDetails.innerHTML = '<p class="placeholder">Series data not available</p>';
     } else {
       this.patientDetails.innerHTML = html;
     }
-
-    // Also update header
-    const patientName = patientInfo.patientName || 'Unknown';
-    const patientID = patientInfo.patientID ? ` (ID: ${patientInfo.patientID})` : '';
-    document.getElementById('headerPatientInfo').textContent = `${patientName}${patientID}`;
   }
 
   /**

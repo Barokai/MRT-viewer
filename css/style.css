@@ -69,20 +69,36 @@ body {
 .header {
   background-color: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
-  padding: var(--spacing-md) var(--spacing-lg);
+  padding: var(--spacing-sm) var(--spacing-lg);
   flex-shrink: 0;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
 }
 
 .header h1 {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 600;
-  margin-bottom: var(--spacing-xs);
+  margin: 0;
+  white-space: nowrap;
 }
 
 .header-info {
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   color: var(--text-secondary);
+  flex: 1;
+  text-align: right;
+}
+
+.header-info .separator {
+  margin: 0 var(--spacing-sm);
+  color: var(--border-color);
+}
+
+.header-info strong {
+  color: var(--text-primary);
 }
 
 .main-content {
@@ -136,7 +152,6 @@ body {
 }
 
 .series-item {
-  aspect-ratio: 1;
   background-color: var(--bg-tertiary);
   border: 2px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -147,7 +162,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100px;
+  padding: var(--spacing-md);
+  min-height: 70px;
 }
 
 .series-item:hover {
@@ -312,17 +328,18 @@ body {
 .image-controls {
   background-color: var(--bg-secondary);
   border-top: 1px solid var(--border-color);
-  padding: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-md);
+  gap: var(--spacing-sm);
   flex-shrink: 0;
 }
 
 .control-info {
   text-align: center;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   color: var(--text-secondary);
+  line-height: 1.2;
 }
 
 .control-info span {
@@ -392,7 +409,7 @@ body {
 .adjustment-controls {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--spacing-md);
+  gap: var(--spacing-sm);
   align-items: end;
 }
 
@@ -403,7 +420,7 @@ body {
 }
 
 .control-group label {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
   color: var(--text-secondary);
   letter-spacing: 0.5px;
