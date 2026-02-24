@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MRT DICOM Viewer</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <h1>MRT DICOM Viewer</h1>
+      <div class="header-info">
+        <span id="headerPatientInfo"></span>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Series Panel (Left) -->
+      <aside class="series-panel">
+        <h2>Series</h2>
+        <div class="series-grid" id="seriesGrid">
+          <div class="loading">Loading series...</div>
+        </div>
+      </aside>
+
+      <!-- Image Viewer (Center) -->
+      <section class="viewer-panel">
+        <!-- Patient Info Card -->
+        <div class="patient-card">
+          <h3>Patient Information</h3>
+          <div class="patient-details" id="patientDetails">
+            <p class="placeholder">Select a series to view details</p>
+          </div>
+        </div>
+
+        <!-- Image Display Area -->
+        <div class="image-container">
+          <div class="image-wrapper">
+            <canvas id="dicomCanvas"></canvas>
+            <div class="loading-spinner" id="loadingSpinner" style="display: none;">
+              <div class="spinner"></div>
+            </div>
+          </div>
+
+          <!-- Image Controls -->
+          <div class="image-controls">
+            <div class="control-info">
+              <span id="imageCounter">No image loaded</span>
+              <span id="imageInfo"></span>
+            </div>
+
+            <div class="control-buttons">
+              <!-- Navigation Buttons -->
+              <button id="prevBtn" class="btn btn-nav" title="Previous image (↑)">
+                <span class="btn-icon">‹</span>
+                <span class="btn-label">Previous</span>
+              </button>
+
+              <div class="slider-container">
+                <input type="range" id="imageSlider" class="image-slider" min="0" max="0" value="0"
+                  title="Drag to navigate">
+              </div>
+
+              <button id="nextBtn" class="btn btn-nav" title="Next image (↓)">
+                <span class="btn-label">Next</span>
+                <span class="btn-icon">›</span>
+              </button>
+            </div>
+
+            <!-- Image Adjustment Controls -->
+            <div class="adjustment-controls">
+              <div class="control-group">
+                <label for="windowLevel">Window Level</label>
+                <input type="range" id="windowLevel" class="control-slider" min="-500" max="500" value="0"
+                  title="Adjust brightness">
+                <span id="windowLevelValue">0</span>
+              </div>
+
+              <div class="control-group">
+                <label for="windowWidth">Window Width</label>
+                <input type="range" id="windowWidth" class="control-slider" min="100" max="4000" value="400"
+                  title="Adjust contrast">
+                <span id="windowWidthValue">400</span>
+              </div>
+
+              <button id="resetBtn" class="btn btn-secondary">Reset</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>MRT DICOM Viewer v1.0 | Desktop: Scroll wheel, arrow keys | Mobile: Use buttons</p>
+    </footer>
+  </div>
+
+  <!-- Libraries -->
+  <script src="lib/cornerstone.min.js"></script>
+  <script src="lib/dicom-parser.min.js"></script>
+  <script type="module" src="lib/decoder-init.js"></script>
+  <script src="lib/cornerstoneDICOMImageLoader.min.js"></script>
+
+  <!-- Application Scripts -->
+  <script src="js/dicom-utils.js"></script>
+  <script src="js/dicom-loader.js"></script>
+  <script src="js/ui-manager.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>

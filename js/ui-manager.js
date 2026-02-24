@@ -1,0 +1,759 @@
+/**
+ * UI Manager
+ * Handles all UI interactions and updates
+ */
+
+class UIManager {
+  constructor(dicomLoader) {
+    this.loader = dicomLoader;
+    this.canvas = document.getElementById('dicomCanvas');
+    this.seriesGrid = document.getElementById('seriesGrid');
+    this.patientDetails = document.getElementById('patientDetails');
+    this.imageCounter = document.getElementById('imageCounter');
+    this.imageInfo = document.getElementById('imageInfo');
+    this.loadingSpinner = document.getElementById('loadingSpinner');
+
+    this.prevBtn = document.getElementById('prevBtn');
+    this.nextBtn = document.getElementById('nextBtn');
+    this.imageSlider = document.getElementById('imageSlider');
+    this.resetBtn = document.getElementById('resetBtn');
+
+    this.windowLevelInput = document.getElementById('windowLevel');
+    this.windowLevelValue = document.getElementById('windowLevelValue');
+    this.windowWidthInput = document.getElementById('windowWidth');
+    this.windowWidthValue = document.getElementById('windowWidthValue');
+
+    this.setupEventListeners();
+  }
+
+  /**
+   * Setup all event listeners
+   */
+  setupEventListeners() {
+    // Navigation buttons
+    this.prevBtn.addEventListener('click', () => this.handlePreviousImage());
+    this.nextBtn.addEventListener('click', () => this.handleNextImage());
+
+    // Image slider
+    this.imageSlider.addEventListener('input', (e) => this.handleSliderChange(e));
+
+    // Reset button
+    this.resetBtn.addEventListener('click', () => this.handleReset());
+
+    // Window controls
+    this.windowLevelInput.addEventListener('input', (e) => this.handleWindowLevelChange(e));
+    this.windowWidthInput.addEventListener('input', (e) => this.handleWindowWidthChange(e));
+
+    // Keyboard controls
+    document.addEventListener('keydown', (e) => this.handleKeyboard(e));
+
+    // Mouse wheel on canvas
+    this.canvas.addEventListener('wheel', (e) => this.handleMouseWheel(e));
+
+    // Touch controls for mobile
+    this.setupTouchControls();
+  }
+
+  /**
+   * Handle previous image button
+   */
+  handlePreviousImage() {
+    if (this.loader.previousImage()) {
+      this.updateDisplay();
+    }
+  }
+
+  /**
+   * Handle next image button
+   */
+  handleNextImage() {
+    if (this.loader.nextImage()) {
+      this.updateDisplay();
+    }
+  }
+
+  /**
+   * Handle slider change
+   */
+  handleSliderChange(event) {
+    const index = parseInt(event.target.value);
+    if (this.loader.goToImage(index)) {
+      this.updateDisplay();
+    }
+  }
+
+  /**
+   * Handle window level change
+   */
+  handleWindowLevelChange(event) {
+    const value = parseInt(event.target.value);
+    this.loader.setWindow(value, this.loader.getWindow().width);
+    this.windowLevelValue.textContent = value;
+    this.updateImage();
+  }
+
+  /**
+   * Handle window width change
+   */
+  handleWindowWidthChange(event) {
+    const value = parseInt(event.target.value);
+    this.loader.setWindow(this.loader.getWindow().center, value);
+    this.windowWidthValue.textContent = value;
+    this.updateImage();
+  }
+
+  /**
+   * Handle keyboard input
+   */
+  handleKeyboard(event) {
+    switch (event.key) {
+      case 'ArrowUp':
+        event.preventDefault();
+        this.handlePreviousImage();
+        break;
+      case 'ArrowDown':
+        event.preventDefault();
+        this.handleNextImage();
+        break;
+      case 'ArrowLeft':
+        event.preventDefault();
+        this.handlePreviousImage();
+        break;
+      case 'ArrowRight':
+        event.preventDefault();
+        this.handleNextImage();
+        break;
+      case 'r':
+      case 'R':
+        this.handleReset();
+        break;
+    }
+  }
+
+  /**
+   * Handle mouse wheel on image
+   */
+  handleMouseWheel(event) {
+    event.preventDefault();
+
+    if (event.deltaY > 0) {
+      this.handleNextImage();
+    } else {
+      this.handlePreviousImage();
+    }
+  }
+
+  /**
+   * Setup touch controls for mobile
+   */
+  setupTouchControls() {
+    let touchStartY = 0;
+
+    this.canvas.addEventListener('touchstart', (e) => {
+      touchStartY = e.touches[0].clientY;
+    }, false);
+
+    this.canvas.addEventListener('touchend', (e) => {
+      const touchEndY = e.changedTouches[0].clientY;
+      const diff = touchStartY - touchEndY;
+
+      const threshold = 50;
+      if (diff > threshold) {
+        this.handleNextImage();
+      } else if (diff < -threshold) {
+        this.handlePreviousImage();
+      }
+    }, false);
+  }
+
+  /**
+   * Handle reset button
+   */
+  handleReset() {
+    this.loader.resetWindow();
+    this.windowLevelInput.value = 0;
+    this.windowLevelValue.textContent = 0;
+    this.windowWidthInput.value = 400;
+    this.windowWidthValue.textContent = 400;
+    this.updateImage();
+  }
+
+  /**
+   * Render series thumbnails
+   */
+  async renderSeriesThumbnails(series) {
+    this.seriesGrid.innerHTML = '';
+
+    for (const s of series) {
+      const item = document.createElement('div');
+      item.className = 'series-item';
+      item.dataset.series = s.name;
+
+      const label = document.createElement('div');
+      label.className = 'series-item-label';
+
+      const titleDiv = document.createElement('div');
+      titleDiv.textContent = `Series ${s.name}`;
+
+      const countDiv = document.createElement('div');
+      countDiv.className = 'series-item-count';
+      countDiv.textContent = `${s.images.length} images`;
+
+      label.appendChild(titleDiv);
+      label.appendChild(countDiv);
+      item.appendChild(label);
+
+      item.addEventListener('click', () => this.selectSeries(s.name));
+
+      this.seriesGrid.appendChild(item);
+    }
+  }
+
+  /**
+   * Select a series
+   */
+  async selectSeries(seriesName) {
+    // Update active state
+    document.querySelectorAll('.series-item').forEach(item => {
+      item.classList.remove('active');
+    });
+    document.querySelector(`[data-series="${seriesName}"]`).classList.add('active');
+
+    // Load series
+    if (this.loader.selectSeries(seriesName)) {
+      this.updateDisplay();
+    }
+  }
+
+  /**
+   * Update the entire display
+   */
+  updateDisplay() {
+    this.updateImage();
+    this.updatePatientInfo();
+    this.updateImageCounter();
+    this.updateSlider();
+    this.updateButtonStates();
+  }
+
+  /**
+   * Update image canvas
+   */
+  updateImage() {
+    const image = this.loader.getCurrentImage();
+
+    if (!image) {
+      this.canvas.getContext('2d').clearRect(0, 0, this.canvas.width, this.canvas.height);
+      return;
+    }
+
+    this.showSpinner(true);
+
+    // Simulate rendering DICOM image
+    // In production, this would use Cornerstone.js with proper DICOM rendering
+    this.renderDicomImage(image);
+  }
+
+  /**
+   * Render DICOM image to canvas
+   */
+  renderDicomImage(imageObj) {
+    const ctx = this.canvas.getContext('2d');
+    const { dataSet, arrayBuffer } = imageObj;
+
+    try {
+      // Attach the underlying ArrayBuffer from the Uint8Array to dataSet
+      // fetchDicomFile returns Uint8Array, we need .buffer for typed array creation
+      dataSet.arrayBuffer = arrayBuffer.buffer || arrayBuffer;
+
+      // Extract pixel data first
+      let dims = DicomUtils.getImageDimensions(dataSet);
+      const pixelData = this.extractPixelData(dataSet, dims);
+
+      if (!pixelData || pixelData.length === 0) {
+        throw new Error('No pixel data found');
+      }
+
+      // If dimensions seem wrong, calculate from pixel data
+      const actualPixels = pixelData.length;
+      if (isNaN(dims.rows) || isNaN(dims.columns) || dims.rows < 64 || dims.columns < 64) {
+        // Try common medical image sizes
+        const possibleDims = [256, 512, 1024];
+        let found = false;
+
+        for (const dim of possibleDims) {
+          if (actualPixels === dim * dim) {
+            dims = { rows: dim, columns: dim };
+            found = true;
+            console.log('Calculated dimensions from pixel data:', dims);
+            break;
+          }
+        }
+
+        if (!found) {
+          // Default to square root approximation
+          const approxDim = Math.floor(Math.sqrt(actualPixels));
+          dims = { rows: approxDim, columns: approxDim };
+          console.log('Using square root approximation for dimensions:', dims);
+        }
+      }
+
+      // Validate final dimensions
+      if (dims.rows < 64 || dims.columns < 64 || dims.rows > 4096 || dims.columns > 4096) {
+        throw new Error(`Invalid dimensions: ${dims.rows} x ${dims.columns}`);
+      }
+
+      // Set canvas size
+      this.canvas.width = dims.columns;
+      this.canvas.height = dims.rows;
+
+      // Get window settings for display
+      const window = this.loader.getWindow();
+
+      // Apply windowing and render
+      this.renderPixelData(ctx, pixelData, dims, window);
+
+      // Update info
+      const meta = imageObj.metadata;
+      const infoText = `${dims.columns}×${dims.rows} | WL: ${window.center} WW: ${window.width}`;
+      this.imageInfo.textContent = infoText;
+
+      this.showSpinner(false);
+    } catch (error) {
+      console.error('Error rendering image:', error);
+      const ctx = this.canvas.getContext('2d');
+      ctx.fillStyle = '#1a1a1a';
+      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      ctx.fillStyle = '#888';
+      ctx.font = '12px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('Error rendering image', this.canvas.width / 2, this.canvas.height / 2);
+      this.showSpinner(false);
+    }
+  }
+
+  /**
+   * Extract pixel data from DICOM dataset
+   */
+  extractPixelData(dataSet, dims) {
+    try {
+      if (!dataSet || !dataSet.elements) {
+        console.warn('Invalid dataset structure');
+        return null;
+      }
+
+      const pixelDataElement = dataSet.elements['x7fe00010'];
+
+      if (!pixelDataElement) {
+        console.warn('No pixel data element found');
+        return null;
+      }
+
+      console.log('Pixel data element found:', {
+        dataOffset: pixelDataElement.dataOffset,
+        length: pixelDataElement.length,
+        vr: pixelDataElement.vr
+      });
+
+      const dataOffset = pixelDataElement.dataOffset;
+      const dataLength = pixelDataElement.length;
+
+      if (dataOffset === undefined || dataLength === 0) {
+        console.warn('Invalid pixel data offset or length', { dataOffset, dataLength });
+        return null;
+      }
+
+      // Check if compressed
+      const transferSyntax = DicomUtils.getString(dataSet, 'x00020010');
+      const compressionInfo = DicomUtils.getCompressionInfo(transferSyntax);
+
+      console.log('Transfer syntax:', transferSyntax, 'Compressed:', compressionInfo.isCompressed);
+
+      // Use the buffer from dicom-parser's byteArray
+      const buffer = dataSet.byteArray ? dataSet.byteArray.buffer : (dataSet.arrayBuffer || null);
+
+      console.log('ArrayBuffer info:', {
+        arrayBufferByteLength: buffer ? buffer.byteLength : 'no buffer',
+        offsetValid: buffer && (dataOffset + dataLength <= buffer.byteLength)
+      });
+
+      if (!buffer) {
+        console.warn('No buffer available in dataSet');
+        return null;
+      }
+
+      let pixelData = null;
+
+      // Handle compressed pixel data
+      if (compressionInfo.isCompressed) {
+        console.log('Attempting to decompress JPEG Lossless data...');
+
+        try {
+          // DICOM encapsulated pixel data has fragments with item tags
+          // Format: (FFFE,E000) offset table with length 0, then (FFFE,E000) items with JPEG data
+          const view = new DataView(buffer, dataOffset, dataLength);
+          let offset = 0;
+          let fragments = [];
+          
+          console.log('Parsing encapsulated pixel data...');
+          
+          // Parse encapsulated format
+          while (offset < dataLength - 8) {
+            const tag = view.getUint16(offset, true);
+            const group = view.getUint16(offset + 2, true);
+            offset += 4;
+            
+            console.log(`Offset ${offset - 4}: tag=0x${tag.toString(16).padStart(4, '0')}, group=0x${group.toString(16).padStart(4, '0')}`);
+            
+            // Look for Item tags (0xFFFE, 0xE000) or Sequence Delimiter (0xFFFE, 0xE0DD)
+            if (tag === 0xFFFE && group === 0xE000) {
+              // Item tag - read length
+              const length = view.getUint32(offset, true);
+              offset += 4;
+              
+              console.log(`  Item length: ${length} bytes`);
+              
+              if (length === 0) {
+                // This is the offset table (first item) - skip it
+                console.log('  Skipping offset table');
+                continue;
+              }
+              
+              if (length > 0 && length < dataLength && offset + length <= dataLength) {
+                // Extract this fragment
+                const fragment = new Uint8Array(buffer, dataOffset + offset, length);
+                
+                // Check if this looks like JPEG (starts with 0xFF)
+                if (fragment[0] === 0xFF) {
+                  fragments.push(fragment);
+                  console.log(`  Found JPEG fragment ${fragments.length}:`, length, 'bytes');
+                }
+                
+                offset += length;
+              } else {
+                console.log('  Invalid length, stopping');
+                break;
+              }
+            } else if (tag === 0xFFFE && group === 0xE0DD) {
+              // Sequence delimiter - end of fragments
+              console.log('  Sequence delimiter found');
+              break;
+            } else {
+              console.log('  Unknown tag, stopping parse');
+              break;
+            }
+          }
+          
+          if (fragments.length === 0) {
+            console.warn('No valid JPEG fragments found in encapsulated data');
+            // Don't fallback - this data is definitely encapsulated but invalid
+          } else {
+            console.log(`Found ${fragments.length} JPEG fragment(s)`);
+          }
+          
+          if (fragments.length > 0) {
+            // Use the first fragment (single-frame images have one fragment)
+            const jpegData = fragments[0];
+            console.log('Decoding JPEG data:', jpegData.length, 'bytes');
+            console.log('First bytes:', Array.from(jpegData.slice(0, 10)).map(b => '0x' + b.toString(16).padStart(2, '0')).join(' '));
+
+            // Check if decoder is available
+            if (typeof window.Decoder !== 'undefined') {
+              const decoder = new window.Decoder();
+              const decompressed = decoder.decode(jpegData.buffer, jpegData.byteOffset, jpegData.byteLength);
+
+              if (decompressed && decompressed.buffer) {
+                console.log('Successfully decompressed:', decompressed.length, 'values');
+
+                // Convert to Uint16Array for 16-bit data
+                const bitsAllocated = DicomUtils.getUint16(dataSet, 'x00280100') || 16;
+                if (bitsAllocated === 16) {
+                  pixelData = new Uint16Array(decompressed.buffer);
+                } else {
+                  pixelData = new Uint8Array(decompressed.buffer);
+                }
+
+                console.log('Decompressed pixel data:', pixelData.length, 'pixels');
+                return pixelData;
+              }
+            } else {
+              console.error('JPEG Lossless Decoder not loaded - check if library loaded correctly');
+              console.log('Available on window:', Object.keys(window).filter(k => k.includes('Decoder') || k.includes('jpeg') || k.includes('lossless')));
+            }
+          }
+        } catch (e) {
+          console.error('Decompression failed:', e);
+          console.error('Error stack:', e.stack);
+        }
+      }
+
+      // Try uncompressed Uint16Array (16-bit pixel data)
+      try {
+        const uint16Length = dataLength / 2;
+        console.log('Attempting Uint16Array with length:', uint16Length);
+        pixelData = new Uint16Array(buffer, dataOffset, uint16Length);
+
+        console.log('Uint16Array created, length:', pixelData.length);
+        if (pixelData && pixelData.length > 0) {
+          console.log('Extracted Uint16 pixel data:', pixelData.length, 'pixels');
+          return pixelData;
+        }
+      } catch (e) {
+        console.warn('Uint16 extraction error:', e.message);
+      }
+
+      // Try Uint8Array (8-bit pixel data)
+      try {
+        console.log('Attempting Uint8Array with length:', dataLength);
+        pixelData = new Uint8Array(buffer, dataOffset, dataLength);
+
+        console.log('Uint8Array created, length:', pixelData.length);
+        if (pixelData && pixelData.length > 0) {
+          console.log('Extracted Uint8 pixel data:', pixelData.length, 'pixels');
+          return pixelData;
+        }
+      } catch (e) {
+        console.warn('Uint8 extraction error:', e.message);
+      }
+
+      console.warn('Could not extract pixel data');
+      return null;
+    } catch (error) {
+      console.warn('Error extracting pixel data:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Render pixel data to canvas with windowing
+   */
+  renderPixelData(ctx, pixelData, dims, windowSettings) {
+    // If pixel data doesn't match dimensions, we may have compressed or wrong data
+    const expectedPixels = dims.rows * dims.columns;
+    const actualPixels = pixelData.length;
+
+    console.log('Rendering:', {
+      expectedPixels,
+      actualPixels,
+      dims,
+      mismatch: expectedPixels !== actualPixels
+    });
+
+    // If we don't have enough pixels, recalculate dimensions from actual data
+    if (actualPixels !== expectedPixels) {
+      const side = Math.floor(Math.sqrt(actualPixels));
+      if (side * side === actualPixels || Math.abs(side * side - actualPixels) < side) {
+        console.log(`Recalculating dimensions from pixel count: ${side}×${side}`);
+        dims.rows = side;
+        dims.columns = side;
+      }
+    }
+
+    // Calculate min/max from actual data for auto-windowing
+    let minVal = Infinity;
+    let maxVal = -Infinity;
+    for (let i = 0; i < pixelData.length; i++) {
+      if (pixelData[i] < minVal) minVal = pixelData[i];
+      if (pixelData[i] > maxVal) maxVal = pixelData[i];
+    }
+
+    console.log('Pixel value range:', { minVal, maxVal });
+
+    const imageData = ctx.createImageData(dims.columns, dims.rows);
+    const data = imageData.data;
+
+    // Calculate window level mapping
+    // Use actual data range for initial display (auto-windowing)
+    const dataRange = maxVal - minVal;
+    const isDefaultSettings = (windowSettings.center === 0 || windowSettings.center === undefined) &&
+      (windowSettings.width === 400 || windowSettings.width === undefined);
+
+    let wl, ww;
+    if (isDefaultSettings && dataRange > 400) {
+      // Auto-window: use full data range
+      wl = (maxVal + minVal) / 2;
+      ww = dataRange;
+    } else {
+      // Use provided settings
+      wl = windowSettings.center;
+      ww = windowSettings.width;
+    }
+
+    const min = wl - ww / 2;
+    const max = wl + ww / 2;
+    const range = max - min || 1; // Prevent division by zero
+
+    console.log('Window settings:', { wl, ww, min, max, autoWindowing: isDefaultSettings });
+
+    // Map pixel values to grayscale
+    for (let i = 0; i < pixelData.length && i < (dims.rows * dims.columns); i++) {
+      const value = pixelData[i];
+
+      // Apply windowing
+      let normalized;
+      if (value < min) {
+        normalized = 0;
+      } else if (value > max) {
+        normalized = 255;
+      } else {
+        normalized = Math.floor(((value - min) / range) * 255);
+      }
+
+      // Set RGBA (same value for R, G, B for grayscale)
+      const baseIndex = i * 4;
+      data[baseIndex] = normalized;     // R
+      data[baseIndex + 1] = normalized; // G
+      data[baseIndex + 2] = normalized; // B
+      data[baseIndex + 3] = 255;        // A
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  /**
+   * Update patient information display
+   */
+  updatePatientInfo() {
+    const patientInfo = this.loader.getPatientInfo();
+
+    if (!patientInfo) {
+      this.patientDetails.innerHTML = '<p class="placeholder">No patient information available</p>';
+      return;
+    }
+
+    let html = '';
+
+    const fields = [
+      { key: 'patientName', label: 'Patient Name' },
+      { key: 'patientID', label: 'Patient ID' },
+      { key: 'patientSex', label: 'Sex' },
+      { key: 'patientAge', label: 'Age' },
+      { key: 'studyDate', label: 'Study Date' },
+      { key: 'seriesDescription', label: 'Series Description' },
+      { key: 'modality', label: 'Modality' },
+      { key: 'sliceThickness', label: 'Slice Thickness' }
+    ];
+
+    for (const field of fields) {
+      const value = patientInfo[field.key];
+      if (value) {
+        html += `
+                    <div class="patient-detail-item">
+                        <span class="patient-detail-label">${field.label}</span>
+                        <span class="patient-detail-value">${value}</span>
+                    </div>
+                `;
+      }
+    }
+
+    if (!html) {
+      this.patientDetails.innerHTML = '<p class="placeholder">Patient data not available</p>';
+    } else {
+      this.patientDetails.innerHTML = html;
+    }
+
+    // Also update header
+    const patientName = patientInfo.patientName || 'Unknown';
+    const patientID = patientInfo.patientID ? ` (ID: ${patientInfo.patientID})` : '';
+    document.getElementById('headerPatientInfo').textContent = `${patientName}${patientID}`;
+  }
+
+  /**
+   * Update image counter
+   */
+  updateImageCounter() {
+    const current = this.loader.getCurrentIndex() + 1;
+    const total = this.loader.getTotalImages();
+    this.imageCounter.textContent = `Image ${current} of ${total}`;
+  }
+
+  /**
+   * Update slider position and range
+   */
+  updateSlider() {
+    const total = this.loader.getTotalImages();
+    const current = this.loader.getCurrentIndex();
+
+    this.imageSlider.max = Math.max(0, total - 1);
+    this.imageSlider.value = current;
+  }
+
+  /**
+   * Update button disabled states
+   */
+  updateButtonStates() {
+    const current = this.loader.getCurrentIndex();
+    const total = this.loader.getTotalImages();
+
+    this.prevBtn.disabled = current === 0;
+    this.nextBtn.disabled = current === total - 1;
+  }
+
+  /**
+   * Show/hide loading spinner
+   */
+  showSpinner(show) {
+    this.loadingSpinner.style.display = show ? 'flex' : 'none';
+  }
+
+  /**
+   * Show error message
+   */
+  showError(message) {
+    const alert = document.createElement('div');
+    alert.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #f85149;
+            color: white;
+            padding: 16px;
+            border-radius: 8px;
+            z-index: 1000;
+            max-width: 400px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease-out;
+        `;
+
+    alert.innerHTML = `
+            <div style="margin-bottom: 8px; font-weight: 600;">Error</div>
+            <div>${message}</div>
+        `;
+
+    document.body.appendChild(alert);
+
+    setTimeout(() => {
+      alert.style.animation = 'slideOut 0.3s ease-out';
+      setTimeout(() => alert.remove(), 300);
+    }, 5000);
+  }
+
+  /**
+   * Show success message
+   */
+  showSuccess(message) {
+    const alert = document.createElement('div');
+    alert.style.cssText = `
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #3fb950;
+            color: white;
+            padding: 16px;
+            border-radius: 8px;
+            z-index: 1000;
+            max-width: 400px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        `;
+
+    alert.textContent = message;
+    document.body.appendChild(alert);
+
+    setTimeout(() => alert.remove(), 3000);
+  }
+}
+
+// Export for use
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = UIManager;
+}
