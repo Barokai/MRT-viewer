@@ -346,6 +346,26 @@ class UIManager {
 
       if (!pixelDataElement) {
         console.warn('No pixel data element found');
+
+        // Log diagnostic info about the DICOM object
+        const sopClassUID = DicomUtils.getString(dataSet, 'x00080016');
+        const modality = DicomUtils.getString(dataSet, 'x00080060');
+        const imageType = DicomUtils.getString(dataSet, 'x00080008');
+
+        console.log('DICOM Object Info:', {
+          sopClassUID,
+          modality,
+          imageType,
+          availableElements: Object.keys(dataSet.elements).length
+        });
+
+        // Log some common image-related tags to see what's available
+        const tags = ['x00280010', 'x00280011', 'x00280100', 'x7fe00010', 'x7fe01010'];
+        console.log('Image-related tags:', tags.map(tag => ({
+          tag,
+          present: !!dataSet.elements[tag]
+        })));
+
         return null;
       }
 
@@ -394,41 +414,41 @@ class UIManager {
           const view = new DataView(buffer, dataOffset, dataLength);
           let offset = 0;
           let fragments = [];
-          
+
           console.log('Parsing encapsulated pixel data...');
-          
+
           // Parse encapsulated format
           while (offset < dataLength - 8) {
             const tag = view.getUint16(offset, true);
             const group = view.getUint16(offset + 2, true);
             offset += 4;
-            
+
             console.log(`Offset ${offset - 4}: tag=0x${tag.toString(16).padStart(4, '0')}, group=0x${group.toString(16).padStart(4, '0')}`);
-            
+
             // Look for Item tags (0xFFFE, 0xE000) or Sequence Delimiter (0xFFFE, 0xE0DD)
             if (tag === 0xFFFE && group === 0xE000) {
               // Item tag - read length
               const length = view.getUint32(offset, true);
               offset += 4;
-              
+
               console.log(`  Item length: ${length} bytes`);
-              
+
               if (length === 0) {
                 // This is the offset table (first item) - skip it
                 console.log('  Skipping offset table');
                 continue;
               }
-              
+
               if (length > 0 && length < dataLength && offset + length <= dataLength) {
                 // Extract this fragment
                 const fragment = new Uint8Array(buffer, dataOffset + offset, length);
-                
+
                 // Check if this looks like JPEG (starts with 0xFF)
                 if (fragment[0] === 0xFF) {
                   fragments.push(fragment);
                   console.log(`  Found JPEG fragment ${fragments.length}:`, length, 'bytes');
                 }
-                
+
                 offset += length;
               } else {
                 console.log('  Invalid length, stopping');
@@ -443,14 +463,14 @@ class UIManager {
               break;
             }
           }
-          
+
           if (fragments.length === 0) {
             console.warn('No valid JPEG fragments found in encapsulated data');
             // Don't fallback - this data is definitely encapsulated but invalid
           } else {
             console.log(`Found ${fragments.length} JPEG fragment(s)`);
           }
-          
+
           if (fragments.length > 0) {
             // Use the first fragment (single-frame images have one fragment)
             const jpegData = fragments[0];
@@ -465,15 +485,26 @@ class UIManager {
               if (decompressed && decompressed.buffer) {
                 console.log('Successfully decompressed:', decompressed.length, 'values');
 
-                // Convert to Uint16Array for 16-bit data
+                // Check if this is RGB data (samples per pixel = 3)
+                const samplesPerPixel = DicomUtils.getUint16(dataSet, 'x00280002') || 1;
                 const bitsAllocated = DicomUtils.getUint16(dataSet, 'x00280100') || 16;
+
+                console.log('Samples per pixel:', samplesPerPixel, 'Bits allocated:', bitsAllocated);
+
+                // Convert to appropriate array type
                 if (bitsAllocated === 16) {
                   pixelData = new Uint16Array(decompressed.buffer);
                 } else {
                   pixelData = new Uint8Array(decompressed.buffer);
                 }
 
-                console.log('Decompressed pixel data:', pixelData.length, 'pixels');
+                console.log('Decompressed pixel data:', pixelData.length, 'values');
+
+                // For RGB images, adjust dimensions (actual pixels = values / 3)
+                if (samplesPerPixel === 3) {
+                  console.log('RGB image detected, values will be divided by 3 for pixel count');
+                }
+
                 return pixelData;
               }
             } else {
@@ -528,14 +559,18 @@ class UIManager {
    * Render pixel data to canvas with windowing
    */
   renderPixelData(ctx, pixelData, dims, windowSettings) {
-    // If pixel data doesn't match dimensions, we may have compressed or wrong data
+    // Check if this is RGB data (3 values per pixel)
     const expectedPixels = dims.rows * dims.columns;
-    const actualPixels = pixelData.length;
+    const actualValues = pixelData.length;
+    const isRGB = actualValues === expectedPixels * 3;
+    const actualPixels = isRGB ? actualValues / 3 : actualValues;
 
     console.log('Rendering:', {
       expectedPixels,
+      actualValues,
       actualPixels,
       dims,
+      isRGB,
       mismatch: expectedPixels !== actualPixels
     });
 
@@ -570,9 +605,10 @@ class UIManager {
 
     let wl, ww;
     if (isDefaultSettings && dataRange > 400) {
-      // Auto-window: use full data range
+      // Auto-window: use slightly wider than data range to improve contrast
+      // This prevents annotations from getting washed out
       wl = (maxVal + minVal) / 2;
-      ww = dataRange;
+      ww = dataRange * 1.2; // 20% wider window for better contrast
     } else {
       // Use provided settings
       wl = windowSettings.center;
@@ -585,26 +621,48 @@ class UIManager {
 
     console.log('Window settings:', { wl, ww, min, max, autoWindowing: isDefaultSettings });
 
-    // Map pixel values to grayscale
-    for (let i = 0; i < pixelData.length && i < (dims.rows * dims.columns); i++) {
-      const value = pixelData[i];
-
-      // Apply windowing
-      let normalized;
-      if (value < min) {
-        normalized = 0;
-      } else if (value > max) {
-        normalized = 255;
-      } else {
-        normalized = Math.floor(((value - min) / range) * 255);
-      }
-
-      // Set RGBA (same value for R, G, B for grayscale)
+    // Map pixel values to display (preserve RGB color overlays when present)
+    const totalPixels = dims.rows * dims.columns;
+    for (let i = 0; i < totalPixels; i++) {
       const baseIndex = i * 4;
-      data[baseIndex] = normalized;     // R
-      data[baseIndex + 1] = normalized; // G
-      data[baseIndex + 2] = normalized; // B
-      data[baseIndex + 3] = 255;        // A
+
+      if (isRGB) {
+        // Preserve RGB color for overlays/annotations
+        const r = pixelData[i * 3];
+        const g = pixelData[i * 3 + 1];
+        const b = pixelData[i * 3 + 2];
+
+        // Apply windowing to RGB values individually for better contrast
+        const applyWindow = (val) => {
+          if (val < min) return 0;
+          if (val > max) return 255;
+          return Math.floor(((val - min) / range) * 255);
+        };
+
+        data[baseIndex] = applyWindow(r);     // R
+        data[baseIndex + 1] = applyWindow(g); // G
+        data[baseIndex + 2] = applyWindow(b); // B
+        data[baseIndex + 3] = 255;            // A
+      } else {
+        // Grayscale image
+        const value = pixelData[i];
+
+        // Apply windowing
+        let normalized;
+        if (value < min) {
+          normalized = 0;
+        } else if (value > max) {
+          normalized = 255;
+        } else {
+          normalized = Math.floor(((value - min) / range) * 255);
+        }
+
+        // Set RGBA (same value for R, G, B for grayscale)
+        data[baseIndex] = normalized;     // R
+        data[baseIndex + 1] = normalized; // G
+        data[baseIndex + 2] = normalized; // B
+        data[baseIndex + 3] = 255;        // A
+      }
     }
 
     ctx.putImageData(imageData, 0, 0);

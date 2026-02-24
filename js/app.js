@@ -146,11 +146,11 @@ class MRTViewer {
 
       // If no files found, try a different approach
       if (files.length === 0) {
-        // Try numeric pattern matching
+        // Try numeric pattern matching (one or more digits)
         const lines = html.split('\n');
         for (const line of lines) {
-          const numMatch = line.match(/>\s*(\d{5,})\s*</);
-          if (numMatch) {
+          const numMatch = line.match(/>\s*(\d+)\s*</);
+          if (numMatch && numMatch[1] !== '..') {
             files.push(numMatch[1]);
           }
         }

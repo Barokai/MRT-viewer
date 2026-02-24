@@ -34,6 +34,34 @@ class DicomLoader {
   }
 
   /**
+   * Check if DICOM object is a displayable image
+   */
+  isImageObject(dataSet) {
+    // Check modality - exclude Structured Reports
+    const modality = DicomUtils.getString(dataSet, 'x00080060');
+    if (modality === 'SR' || modality === 'PR') {
+      return false;
+    }
+
+    // Check SOP Class UID - must be an image storage type
+    const sopClassUID = DicomUtils.getString(dataSet, 'x00080016');
+    if (sopClassUID) {
+      // Structured Report Storage classes (88.x)
+      if (sopClassUID.includes('1.2.840.10008.5.1.4.1.1.88')) {
+        return false;
+      }
+      // Presentation State Storage
+      if (sopClassUID.includes('1.2.840.10008.5.1.4.1.1.11')) {
+        return false;
+      }
+    }
+
+    // Check if pixel data element exists
+    const hasPixelData = dataSet.elements && dataSet.elements['x7fe00010'];
+    return hasPixelData;
+  }
+
+  /**
    * Load a single DICOM image from URL
    */
   async loadDicomImage(imageUrl) {
@@ -50,6 +78,13 @@ class DicomLoader {
 
       // Parse DICOM data
       const dataSet = DicomUtils.parseDicom(arrayBuffer);
+
+      // Check if it's a displayable image
+      if (!this.isImageObject(dataSet)) {
+        const modality = DicomUtils.getString(dataSet, 'x00080060');
+        const sopClass = DicomUtils.getString(dataSet, 'x00080016');
+        throw new Error(`Not a displayable image (Modality: ${modality}, SOP Class: ${sopClass})`);
+      }
 
       // Create image object for rendering
       const imageObject = {
@@ -161,7 +196,12 @@ class DicomLoader {
             patientInfo = imageObj.metadata;
           }
         } catch (error) {
-          console.warn(`Failed to load ${filePath}:`, error);
+          // Silently skip non-image DICOM objects (SR, PR, etc.)
+          if (error.message.includes('Not a displayable image')) {
+            console.log(`Skipping non-image DICOM object: ${fileName}`);
+          } else {
+            console.warn(`Failed to load ${filePath}:`, error);
+          }
           // Continue loading other images
         }
       }

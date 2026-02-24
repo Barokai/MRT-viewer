@@ -5,18 +5,22 @@ The MRT DICOM Viewer requires the following JavaScript libraries for full DICOM 
 ## Required Libraries
 
 ### 1. Cornerstone.js (Medical Image Viewer)
+
 The core library for rendering medical images with GPU acceleration.
 
 **Download:**
-- Official: https://github.com/cornerstonejs/cornerstone/releases
-- Latest (v7.x): https://unpkg.com/cornerstone-core@7.0.0/dist/cornerstone.min.js
+
+- Official: <https://github.com/cornerstonejs/cornerstone/releases>
+- Latest (v7.x): <https://unpkg.com/cornerstone-core@7.0.0/dist/cornerstone.min.js>
 
 **Installation:**
+
 1. Download `cornerstone.min.js`
-2. Place in `web/lib/cornerstone.min.js`
+2. Place in `lib/cornerstone.min.js`
 
 **Alternative (CDN):**
 Replace `<script src="lib/cornerstone.min.js"></script>` with:
+
 ```html
 <script src="https://unpkg.com/cornerstone-core@7.0.0/dist/cornerstone.min.js"></script>
 ```
@@ -24,17 +28,21 @@ Replace `<script src="lib/cornerstone.min.js"></script>` with:
 ---
 
 ### 2. DICOM Parser
+
 Parses DICOM file headers and extracts medical imaging data.
 
 **Download:**
-- Official: https://github.com/cornerstonejs/dicomParser/releases
-- Latest (v1.8.x): https://unpkg.com/dicom-parser@1.8.3/dist/dicomParser.min.js
+
+- Official: <https://github.com/cornerstonejs/dicomParser/releases>
+- Latest (v1.8.x): <https://unpkg.com/dicom-parser@1.8.3/dist/dicomParser.min.js>
 
 **Installation:**
+
 1. Download `dicomParser.min.js`
-2. Place in `web/lib/dicom-parser.min.js`
+2. Place in `lib/dicom-parser.min.js`
 
 **Alternative (CDN):**
+
 ```html
 <script src="https://unpkg.com/dicom-parser@1.8.3/dist/dicomParser.min.js"></script>
 ```
@@ -42,17 +50,21 @@ Parses DICOM file headers and extracts medical imaging data.
 ---
 
 ### 3. Cornerstone DICOM Image Loader
+
 Bridges Cornerstone with DICOM files for rendering.
 
 **Download:**
-- Official: https://github.com/cornerstonejs/cornerstoneDICOMImageLoader/releases
-- Latest (v4.x): https://unpkg.com/cornerstone-dicom-image-loader@4.2.2/dist/cornerstoneDICOMImageLoader.min.js
+
+- Official: <https://github.com/cornerstonejs/cornerstoneDICOMImageLoader/releases>
+- Latest (v4.x): <https://unpkg.com/cornerstone-dicom-image-loader@4.2.2/dist/cornerstoneDICOMImageLoader.min.js>
 
 **Installation:**
+
 1. Download `cornerstoneDICOMImageLoader.min.js`
-2. Place in `web/lib/cornerstoneDICOMImageLoader.min.js`
+2. Place in `lib/cornerstoneDICOMImageLoader.min.js`
 
 **Alternative (CDN):**
+
 ```html
 <script src="https://unpkg.com/cornerstone-dicom-image-loader@4.2.2/dist/cornerstoneDICOMImageLoader.min.js"></script>
 ```
@@ -65,19 +77,19 @@ Bridges Cornerstone with DICOM files for rendering.
 
 ```bash
 # Create lib directory if not exists
-mkdir -p web/lib
+mkdir -p lib
 
 # Download libraries using curl/wget
-curl -o web/lib/cornerstone.min.js https://unpkg.com/cornerstone-core@7.0.0/dist/cornerstone.min.js
-curl -o web/lib/dicom-parser.min.js https://unpkg.com/dicom-parser@1.8.3/dist/dicomParser.min.js
-curl -o web/lib/cornerstoneDICOMImageLoader.min.js https://unpkg.com/cornerstone-dicom-image-loader@4.2.2/dist/cornerstoneDICOMImageLoader.min.js
+curl -o lib/cornerstone.min.js https://unpkg.com/cornerstone-core@7.0.0/dist/cornerstone.min.js
+curl -o lib/dicom-parser.min.js https://unpkg.com/dicom-parser@1.8.3/dist/dicomParser.min.js
+curl -o lib/cornerstoneDICOMImageLoader.min.js https://unpkg.com/cornerstone-dicom-image-loader@4.2.2/dist/cornerstoneDICOMImageLoader.min.js
 ```
 
-Or download manually from the URLs above and place in `web/lib/`.
+Or download manually from the URLs above and place in `lib/`.
 
 ### Option B: Use CDN (Requires internet connection)
 
-Edit `web/index.html` and replace the script tags:
+Edit `index.html` and replace the script tags:
 
 ```html
 <!-- Remove or comment out local references -->
@@ -105,7 +117,7 @@ npm install cornerstone-core dicom-parser cornerstone-dicom-image-loader
 
 ## File Structure After Installation
 
-```
+```sh
 web/
 ├── lib/
 │   ├── cornerstone.min.js                (250KB)
@@ -129,7 +141,8 @@ web/
 After installation, you should see no errors in the browser console when loading the page.
 
 Test the installation:
-1. Open `web/index.html` in a modern web browser
+
+1. Open `index.html` in a modern web browser
 2. Check the browser console (F12)
 3. You should see messages like:
    - "Cornerstone initialized successfully"
@@ -141,19 +154,22 @@ Test the installation:
 ## Troubleshooting
 
 ### Libraries Not Loading
+
 - **Check console errors**: Open F12 Developer Tools → Console tab
 - **Verify file paths**: Ensure files are in correct locations
 - **Check file sizes**: Libraries should not be empty stub files
 - **CORS issues**: If using CDN, ensure your domain allows CORS
 
 ### Version Compatibility
+
 - Cornerstone.js v7.x is recommended
-- DICOM Parser v1.8.x+ 
+- DICOM Parser v1.8.x+
 - DICOM Image Loader v4.x+
 
-Check compatibility at: https://github.com/cornerstonejs
+Check compatibility at: <https://github.com/cornerstonejs>
 
 ### Performance Issues
+
 - Libraries load ~480KB total (250+80+150)
 - Browser caches these files automatically
 - On slow connections, consider using a CDN with better distribution
@@ -162,15 +178,16 @@ Check compatibility at: https://github.com/cornerstonejs
 
 ## Additional Resources
 
-- **Cornerstone.js Documentation**: https://cornerstonejs.org/
-- **DICOM Standard**: https://www.dicomstandard.org/
-- **Examples**: https://github.com/cornerstonejs/cornerstonejs-examples
+- **Cornerstone.js Documentation**: <https://cornerstonejs.org/>
+- **DICOM Standard**: <https://www.dicomstandard.org/>
+- **Examples**: <https://github.com/cornerstonejs/cornerstonejs-examples>
 
 ---
 
 ## License Notes
 
 All libraries are open source:
+
 - **Cornerstone.js**: MIT License
 - **DICOM Parser**: Apache 2.0
 - **DICOM Image Loader**: Apache 2.0
