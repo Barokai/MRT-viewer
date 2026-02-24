@@ -186,6 +186,16 @@ class MRTViewer {
 
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', async () => {
+  // Fix mobile viewport height to account for browser UI
+  const setViewportHeight = () => {
+    const vh = window.innerHeight;
+    document.documentElement.style.setProperty('--vh', `${vh}px`);
+  };
+
+  setViewportHeight();
+  window.addEventListener('resize', setViewportHeight);
+  window.addEventListener('orientationchange', setViewportHeight);
+
   const viewer = new MRTViewer();
   await viewer.init();
 
