@@ -40,6 +40,8 @@ class UIManager {
 
     // Overlay toggle
     this.overlayToggle = document.getElementById('overlayToggle');
+    this.fullscreenOverlayToggle = document.getElementById('fullscreenOverlayToggle');
+    this.fullscreenOverlayLayer = document.getElementById('fullscreenOverlayLayer');
     this.showOverlay = false;
 
     // Fullscreen state
@@ -99,11 +101,21 @@ class UIManager {
     // Overlay toggle
     this.overlayToggle.addEventListener('change', (e) => {
       this.showOverlay = e.target.checked;
+      // Sync with fullscreen toggle
+      this.fullscreenOverlayToggle.checked = e.target.checked;
       if (this.isFullscreen) {
         this.updateFullscreenDisplay();
       } else {
         this.updateImage();
       }
+    });
+
+    // Fullscreen overlay toggle
+    this.fullscreenOverlayToggle.addEventListener('change', (e) => {
+      this.showOverlay = e.target.checked;
+      // Sync with main toggle
+      this.overlayToggle.checked = e.target.checked;
+      this.updateFullscreenDisplay();
     });
 
     // Keyboard controls
@@ -859,7 +871,10 @@ class UIManager {
     if (patientInfo.seriesDescription) leftBottom.push(`${patientInfo.seriesDescription}`);
     if (patientInfo.seriesDate) leftBottom.push(`Series: ${patientInfo.seriesDate}`);
     if (patientInfo.sliceLocation !== null && patientInfo.sliceLocation !== undefined) {
-      leftBottom.push(`Slice: ${patientInfo.sliceLocation.toFixed(1)} mm`);
+      const sliceLoc = parseFloat(patientInfo.sliceLocation);
+      if (!isNaN(sliceLoc)) {
+        leftBottom.push(`Slice: ${sliceLoc.toFixed(1)} mm`);
+      }
     }
     if (patientInfo.sliceThickness) leftBottom.push(`Thickness: ${patientInfo.sliceThickness} mm`);
 
@@ -884,12 +899,30 @@ class UIManager {
 
     // RIGHT BOTTOM - Image technical data
     const rightBottom = [];
-    if (patientInfo.rows && patientInfo.columns) {
-      rightBottom.push(`${patientInfo.columns} × ${patientInfo.rows}`);
+
+    // Get actual dimensions from the canvas
+    if (canvas.width && canvas.height) {
+      rightBottom.push(`${canvas.width} × ${canvas.height}`);
     }
-    if (patientInfo.bitsAllocated) rightBottom.push(`${patientInfo.bitsAllocated} bit`);
-    if (patientInfo.imageType) rightBottom.push(`${patientInfo.imageType}`);
-    if (patientInfo.instanceNumber) rightBottom.push(`#${patientInfo.instanceNumber}`);
+
+    // Get bits and instance from current image metadata
+    const currentImage = this.loader.getCurrentImage();
+    if (currentImage) {
+      // Get bitsAllocated directly from dataSet as number (not from metadata string)
+      const bits = currentImage.dataSet ? DicomUtils.getUint16(currentImage.dataSet, 'x00280100') : null;
+      console.log('DEBUG canvas overlay bits:', bits, 'type:', typeof bits);
+      if (bits && bits > 0) {
+        rightBottom.push(`${bits} bit`);
+      }
+      if (currentImage.metadata && currentImage.metadata.imageType) {
+        // Simplify imageType - just show first part
+        const imageTypeParts = currentImage.metadata.imageType.split('\\');
+        rightBottom.push(imageTypeParts[0] || currentImage.metadata.imageType);
+      }
+      if (currentImage.metadata.instanceNumber) {
+        rightBottom.push(`#${currentImage.metadata.instanceNumber}`);
+      }
+    }
 
     rightBottom.forEach((text, i) => {
       const textWidth = ctx.measureText(text).width;
@@ -897,6 +930,81 @@ class UIManager {
       const y = canvas.height - padding - (rightBottom.length - i) * lineHeight;
       drawText(text, x, y);
     });
+  }
+
+  /**
+   * Render DICOM overlay as HTML (for fullscreen - won't scale with zoom)
+   */
+  renderHtmlOverlay(patientInfo) {
+    if (!patientInfo) return;
+
+    // LEFT TOP - Patient demographics
+    const leftTop = [];
+    if (patientInfo.patientName) leftTop.push(`${patientInfo.patientName}`);
+    if (patientInfo.patientID) leftTop.push(`ID: ${patientInfo.patientID}`);
+    if (patientInfo.patientBirthDate) leftTop.push(`DOB: ${patientInfo.patientBirthDate}`);
+    if (patientInfo.patientSex) leftTop.push(`Sex: ${patientInfo.patientSex}`);
+    if (patientInfo.patientAge) leftTop.push(`Age: ${patientInfo.patientAge}`);
+
+    // LEFT BOTTOM - Series information
+    const leftBottom = [];
+    if (patientInfo.modality) leftBottom.push(`Modality: ${patientInfo.modality}`);
+    if (patientInfo.bodyPartExamined) leftBottom.push(`Body Part: ${patientInfo.bodyPartExamined}`);
+    if (patientInfo.seriesDescription) leftBottom.push(`${patientInfo.seriesDescription}`);
+    if (patientInfo.seriesDate) leftBottom.push(`Series: ${patientInfo.seriesDate}`);
+    if (patientInfo.sliceLocation !== null && patientInfo.sliceLocation !== undefined) {
+      const sliceLoc = parseFloat(patientInfo.sliceLocation);
+      if (!isNaN(sliceLoc)) {
+        leftBottom.push(`Slice: ${sliceLoc.toFixed(1)} mm`);
+      }
+    }
+    if (patientInfo.sliceThickness) leftBottom.push(`Thickness: ${patientInfo.sliceThickness} mm`);
+
+    // RIGHT TOP - Study information
+    const rightTop = [];
+    if (patientInfo.studyDescription) rightTop.push(`${patientInfo.studyDescription}`);
+    if (patientInfo.studyDate) rightTop.push(`Study: ${patientInfo.studyDate}`);
+    if (patientInfo.studyTime) rightTop.push(`Time: ${patientInfo.studyTime}`);
+    if (patientInfo.institution) rightTop.push(`${patientInfo.institution}`);
+    if (patientInfo.stationName) rightTop.push(`${patientInfo.stationName}`);
+
+    // RIGHT BOTTOM - Image technical data
+    const rightBottom = [];
+
+    // Get actual dimensions from the canvas
+    const canvas = this.fullscreenCanvas;
+    if (canvas.width && canvas.height) {
+      rightBottom.push(`${canvas.width} × ${canvas.height}`);
+    }
+
+    // Get bits and instance from current image metadata
+    const currentImage = this.loader.getCurrentImage();
+    if (currentImage) {
+      // Get bitsAllocated directly from dataSet as number (not from metadata string)
+      const bits = currentImage.dataSet ? DicomUtils.getUint16(currentImage.dataSet, 'x00280100') : null;
+      console.log('DEBUG fullscreen overlay bits:', bits, 'type:', typeof bits);
+      if (bits && bits > 0) {
+        rightBottom.push(`${bits} bit`);
+      }
+      if (currentImage.metadata && currentImage.metadata.imageType) {
+        // Simplify imageType - just show first part
+        const imageTypeParts = currentImage.metadata.imageType.split('\\');
+        rightBottom.push(imageTypeParts[0] || currentImage.metadata.imageType);
+      }
+      if (currentImage.metadata.instanceNumber) {
+        rightBottom.push(`#${currentImage.metadata.instanceNumber}`);
+      }
+    }
+
+    // Build HTML
+    const html = `
+      <div class="overlay-corner overlay-top-left">${leftTop.join('<br>')}</div>
+      <div class="overlay-corner overlay-bottom-left">${leftBottom.join('<br>')}</div>
+      <div class="overlay-corner overlay-top-right">${rightTop.join('<br>')}</div>
+      <div class="overlay-corner overlay-bottom-right">${rightBottom.join('<br>')}</div>
+    `;
+
+    this.fullscreenOverlayLayer.innerHTML = html;
   }
 
   /**
@@ -1105,12 +1213,15 @@ class UIManager {
     // Render image
     await this.renderDicomImage(this.fullscreenCanvas, imageData);
 
-    // Render overlay if enabled (after image is rendered)
+    // Render overlay if enabled (using separate HTML layer that won't scale)
     if (this.showOverlay) {
       const patientInfo = this.loader.getPatientInfo();
       if (patientInfo) {
-        this.renderOverlay(this.fullscreenCanvas, patientInfo);
+        this.renderHtmlOverlay(patientInfo);
+        this.fullscreenOverlayLayer.style.display = 'block';
       }
+    } else {
+      this.fullscreenOverlayLayer.style.display = 'none';
     }
 
     // Apply zoom and pan

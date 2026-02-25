@@ -119,7 +119,13 @@
           Mobile: Pinch to zoom, drag to pan<br>
           Swipe or arrow keys to navigate
         </span>
+        <label class="overlay-toggle">
+          <input type="checkbox" id="fullscreenOverlayToggle">
+          <span>Show DICOM Overlay</span>
+        </label>
       </div>
+      <!-- Fullscreen overlay layer (not scaled) -->
+      <div id="fullscreenOverlayLayer" class="fullscreen-overlay-layer" style="display: none;"></div>
     </div>
 
     <!-- Footer -->

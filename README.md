@@ -1,16 +1,27 @@
 # MRT DICOM Web Viewer
 
-A standalone web-based DICOM medical image viewer with support for JPEG Lossless compression. View MRI/CT scans directly in the browser with no backend required.
+A standalone web-based DICOM medical image viewer with support for JPEG Lossless compression, RGB color images, and professional overlay display. View MRI/CT scans directly in the browser with no backend required.
 
 ## Features
 
 - **JPEG Lossless Decompression**: Full support for compressed DICOM files (Transfer Syntax 1.2.840.10008.1.2.4.70)
+- **RGB Image Support**: Proper handling of color DICOM images with per-channel windowing
 - **Encapsulated Pixel Data**: Proper parsing of DICOM encapsulated format with fragment handling
-- **Auto-Windowing**: Automatic window level/width calculation for optimal image display
+- **Auto-Windowing**: Automatic window level/width calculation based on DICOM tags (0x00281050, 0x00281051) or data range
+- **Fullscreen Mode**: Dedicated fullscreen viewer with zoom and pan controls
+  - Mouse wheel zoom (desktop) / Pinch zoom (mobile)
+  - Click-and-drag pan (desktop) / Touch-and-drag (mobile)
+  - Keyboard shortcuts (F for fullscreen, ESC to exit, arrow keys to navigate)
+- **DICOM Overlay Display**: Professional 4-corner text overlay with patient and image information
+  - Toggleable on/off (checkbox control)
+  - Scale-independent (overlay text stays readable when zoomed)
+  - Based on Siemens MagicView configuration (pcmv.ini)
+  - Displays: patient demographics, study info, series details, and technical data
 - **Multi-Series Navigation**: Thumbnail grid view to browse image series
 - **Window Adjustment**: Interactive sliders for manual window level/width control
-- **Patient Metadata**: Automatic extraction and display of patient information
-- **Responsive Design**: Works on desktop, tablet, and mobile devices
+- **Patient Metadata**: Automatic extraction and display of DICOM header information
+- **About & Licenses Modal**: Built-in documentation with library licenses and usage instructions
+- **Mobile Responsive**: Touch gestures (swipe navigation, pinch zoom)
 - **Dark Mode UI**: Professional interface optimized for medical imaging
 - **Pure Client-Side**: No server-side processing required
 
@@ -68,22 +79,57 @@ A standalone web-based DICOM medical image viewer with support for JPEG Lossless
 
 - **Select Series**: Click a thumbnail in the left panel
 - **Navigate Images**: Use scroll wheel or arrow keys (↑/↓)
-- **Zoom**: Use mouse wheel while hovering over image
-- **Pan**: Click and drag on image
+- **Window Adjustment**: Use sliders to adjust brightness/contrast
+- **Fullscreen**: Click fullscreen button or press F key
+- **Zoom (fullscreen)**: Mouse wheel to zoom in/out
+- **Pan (when zoomed)**: Click and drag to pan around image
+- **DICOM Overlay**: Check "Show DICOM Overlay" to display patient/image information
 
 ### Tablet/Mobile
 
 - **Select Series**: Tap a thumbnail
-- **Navigate Images**: Tap the ← → buttons or swipe
-- **Zoom**: Pinch to zoom on image
+- **Navigate Images**: Swipe left/right or tap ← → buttons
+- **Fullscreen**: Tap fullscreen button
+- **Zoom (fullscreen)**: Pinch to zoom
+- **Pan (when zoomed)**: Touch and drag to pan
+- **DICOM Overlay**: Toggle checkbox in fullscreen footer
+
+### Keyboard Shortcuts
+
+- `F` - Enter fullscreen mode
+- `ESC` - Exit fullscreen mode
+- `↑/↓` or `←/→` - Navigate images
+- `Home` - First image
+- `End` - Last image
 
 ## Technical Details
 
 ### Libraries Used
 
-- **Cornerstone.js**: DICOM rendering engine
-- **Cornerstone-DICOM-Parser**: DICOM file parsing
-- **Vanilla JavaScript**: No framework dependencies for minimal footprint
+- **Cornerstone.js v2.6.1**: Medical image rendering engine (MIT License)
+- **dicom-parser v1.8.3**: DICOM binary file parsing (MIT License)
+- **jpeg-lossless-decoder-js v2.1.2**: JPEG Lossless decompression (MIT License)
+
+### DICOM Tag Format
+
+The viewer uses the `x` prefix format for DICOM tags as required by dicom-parser:
+- Example: `x00280010` (not `0x00280010`)
+- Key tags:
+  - `x00281050` - Window Center
+  - `x00281051` - Window Width
+  - `x00280010` - Rows
+  - `x00280011` - Columns
+  - `x00280100` - Bits Allocated
+  - `x00080060` - Modality
+  - `x00080008` - Image Type
+
+### DICOM Overlay Configuration
+
+The overlay display is inspired by Siemens MagicView's pcmv.ini configuration:
+- **TOP LEFT**: Patient demographics (name, ID, birth date, sex, age)
+- **BOTTOM LEFT**: Series information (modality, body part, description, slice location/thickness)
+- **TOP RIGHT**: Study information (description, date/time, institution, station)
+- **BOTTOM RIGHT**: Image technical data (dimensions, bit depth, image type, instance number)
 
 ### Browser Support
 
@@ -102,19 +148,36 @@ All image files in `SERIES/` directories should be standard DICOM files (DCM for
 
 ## Configuration
 
-### Patient Information Display
+### DICOM Tag Extraction
 
-Edit `js/dicom-parser.js` to customize which DICOM tags are extracted and displayed:
+DICOM tags are extracted in `js/dicom-loader.js` using the `x` prefix format required by dicom-parser:
 
 ```javascript
-const DICOM_TAGS = {
-  patientName: '0x00100010',
-  patientID: '0x00100020',
-  birthDate: '0x00100030',
-  sex: '0x00100040',
+const tags = {
+  patientName: 'x00100010',
+  patientID: 'x00100020',
+  patientBirthDate: 'x00100030',
+  // Window settings (correct tags in group 0028)
+  windowCenter: 'x00281050',
+  windowWidth: 'x00281051',
+  // Image dimensions and bit depth
+  rows: 'x00280010',
+  columns: 'x00280011',
+  bitsAllocated: 'x00280100',
   // Add more as needed
 };
 ```
+
+**Important**: Always use `x` prefix (e.g., `x00100010`), NOT `0x` prefix, as this is the format expected by dicom-parser library.
+
+### Overlay Display
+
+To customize which DICOM fields appear in the overlay, edit the `renderOverlay()` and `renderHtmlOverlay()` methods in `js/ui-manager.js`. The overlay is divided into four corners:
+
+- TOP LEFT: Patient demographics
+- BOTTOM LEFT: Series/acquisition details  
+- TOP RIGHT: Study information
+- BOTTOM RIGHT: Technical image data
 
 ### Display Settings
 
@@ -153,10 +216,22 @@ Modify `css/style.css` for:
 
 The application is designed for easy customization:
 
-1. **New DICOM Tags**: Add to `DICOM_TAGS` in `js/dicom-parser.js`
+1. **New DICOM Tags**: Add to `tags` object in `js/dicom-loader.js` using `x` prefix format (e.g., `x00100010`)
 2. **Custom Styling**: Modify `css/style.css` with CSS variables
 3. **Image Processing**: Extend `DicomLoader` class in `js/dicom-loader.js`
 4. **UI Modifications**: Edit `js/ui-manager.js` for button/layout changes
+5. **Overlay Fields**: Customize `renderOverlay()` and `renderHtmlOverlay()` methods to show different DICOM fields
+
+**Important Note on DICOM Tags**: 
+- Always use `x` prefix format: `x00280010` (Rows)
+- Never use `0x` prefix format: `0x00280010` ❌
+- This is required by the dicom-parser library's element key format
+
+### Reference Sources
+
+- **Siemens MagicView (pcmv.ini)**: Overlay configuration and field mappings
+- **DICOM Standard**: Tag definitions and encoding specifications
+- **dicom-parser documentation**: Tag access methods and format requirements
 
 ### Building for Production
 
@@ -196,6 +271,19 @@ For issues with:
 - **Browser Issues**: Update browser to latest version
 
 ## Changelog
+
+### Version 2.0 (Current Release)
+
+- **New**: Fullscreen mode with zoom and pan capabilities
+- **New**: DICOM overlay display (4-corner text annotations)
+- **New**: About & Licenses modal with library information
+- **New**: RGB color image support with per-channel windowing
+- **New**: Mobile touch gestures (swipe navigation, pinch zoom)
+- **New**: Keyboard shortcuts for navigation and fullscreen
+- **Fixed**: Corrected Window Center/Width DICOM tags (0x0028 group)
+- **Fixed**: DICOM tag format changed to `x` prefix for dicom-parser compatibility
+- **Improved**: Auto-windowing based on DICOM tags and actual data range
+- **Improved**: Mobile responsive design with compact layouts
 
 ### Version 1.0 (Initial Release)
 
