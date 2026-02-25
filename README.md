@@ -113,6 +113,7 @@ A standalone web-based DICOM medical image viewer with support for JPEG Lossless
 ### DICOM Tag Format
 
 The viewer uses the `x` prefix format for DICOM tags as required by dicom-parser:
+
 - Example: `x00280010` (not `0x00280010`)
 - Key tags:
   - `x00281050` - Window Center
@@ -126,6 +127,7 @@ The viewer uses the `x` prefix format for DICOM tags as required by dicom-parser
 ### DICOM Overlay Configuration
 
 The overlay display is inspired by Siemens MagicView's pcmv.ini configuration:
+
 - **TOP LEFT**: Patient demographics (name, ID, birth date, sex, age)
 - **BOTTOM LEFT**: Series information (modality, body part, description, slice location/thickness)
 - **TOP RIGHT**: Study information (description, date/time, institution, station)
@@ -222,7 +224,8 @@ The application is designed for easy customization:
 4. **UI Modifications**: Edit `js/ui-manager.js` for button/layout changes
 5. **Overlay Fields**: Customize `renderOverlay()` and `renderHtmlOverlay()` methods to show different DICOM fields
 
-**Important Note on DICOM Tags**: 
+**Important Note on DICOM Tags**:
+
 - Always use `x` prefix format: `x00280010` (Rows)
 - Never use `0x` prefix format: `0x00280010` ❌
 - This is required by the dicom-parser library's element key format
