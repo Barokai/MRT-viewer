@@ -23,6 +23,26 @@ class UIManager {
     this.windowWidthInput = document.getElementById('windowWidth');
     this.windowWidthValue = document.getElementById('windowWidthValue');
 
+    // Fullscreen elements
+    this.fullscreenBtn = document.getElementById('fullscreenBtn');
+    this.fullscreenOverlay = document.getElementById('fullscreenOverlay');
+    this.fullscreenCanvas = document.getElementById('fullscreenCanvas');
+    this.fullscreenBackBtn = document.getElementById('fullscreenBackBtn');
+    this.fullscreenPrevBtn = document.getElementById('fullscreenPrevBtn');
+    this.fullscreenNextBtn = document.getElementById('fullscreenNextBtn');
+    this.fullscreenCounter = document.getElementById('fullscreenCounter');
+    this.fullscreenSeriesInfo = document.getElementById('fullscreenSeriesInfo');
+
+    // Info modal elements
+    this.infoLink = document.getElementById('infoLink');
+    this.infoModal = document.getElementById('infoModal');
+    this.closeModal = document.getElementById('closeModal');
+
+    // Fullscreen state
+    this.isFullscreen = false;
+    this.fullscreenZoom = 1;
+    this.fullscreenPan = { x: 0, y: 0 };
+
     this.setupEventListeners();
   }
 
@@ -44,6 +64,34 @@ class UIManager {
     this.windowLevelInput.addEventListener('input', (e) => this.handleWindowLevelChange(e));
     this.windowWidthInput.addEventListener('input', (e) => this.handleWindowWidthChange(e));
 
+    // Fullscreen button
+    this.fullscreenBtn.addEventListener('click', () => this.enterFullscreen());
+
+    // Fullscreen navigation
+    this.fullscreenBackBtn.addEventListener('click', () => this.exitFullscreen());
+    this.fullscreenPrevBtn.addEventListener('click', () => {
+      if (this.loader.previousImage()) {
+        this.updateFullscreenDisplay();
+      }
+    });
+    this.fullscreenNextBtn.addEventListener('click', () => {
+      if (this.loader.nextImage()) {
+        this.updateFullscreenDisplay();
+      }
+    });
+
+    // Info modal
+    this.infoLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.openInfoModal();
+    });
+    this.closeModal.addEventListener('click', () => this.closeInfoModal());
+    this.infoModal.addEventListener('click', (e) => {
+      if (e.target === this.infoModal) {
+        this.closeInfoModal();
+      }
+    });
+
     // Keyboard controls
     document.addEventListener('keydown', (e) => this.handleKeyboard(e));
 
@@ -52,6 +100,9 @@ class UIManager {
 
     // Touch controls for mobile
     this.setupTouchControls();
+
+    // Fullscreen zoom and pan
+    this.setupFullscreenControls();
   }
 
   /**
@@ -109,23 +160,60 @@ class UIManager {
     switch (event.key) {
       case 'ArrowUp':
         event.preventDefault();
-        this.handlePreviousImage();
+        if (this.isFullscreen) {
+          if (this.loader.previousImage()) {
+            this.updateFullscreenDisplay();
+          }
+        } else {
+          this.handlePreviousImage();
+        }
         break;
       case 'ArrowDown':
         event.preventDefault();
-        this.handleNextImage();
+        if (this.isFullscreen) {
+          if (this.loader.nextImage()) {
+            this.updateFullscreenDisplay();
+          }
+        } else {
+          this.handleNextImage();
+        }
         break;
       case 'ArrowLeft':
         event.preventDefault();
-        this.handlePreviousImage();
+        if (this.isFullscreen) {
+          if (this.loader.previousImage()) {
+            this.updateFullscreenDisplay();
+          }
+        } else {
+          this.handlePreviousImage();
+        }
         break;
       case 'ArrowRight':
         event.preventDefault();
-        this.handleNextImage();
+        if (this.isFullscreen) {
+          if (this.loader.nextImage()) {
+            this.updateFullscreenDisplay();
+          }
+        } else {
+          this.handleNextImage();
+        }
         break;
       case 'r':
       case 'R':
         this.handleReset();
+        break;
+      case 'f':
+      case 'F':
+        if (this.isFullscreen) {
+          this.exitFullscreen();
+        } else {
+          this.enterFullscreen();
+        }
+        break;
+      case 'Escape':
+        if (this.isFullscreen) {
+          this.exitFullscreen();
+        }
         break;
     }
   }
@@ -269,14 +357,14 @@ class UIManager {
 
     // Simulate rendering DICOM image
     // In production, this would use Cornerstone.js with proper DICOM rendering
-    this.renderDicomImage(image);
+    this.renderDicomImage(this.canvas, image);
   }
 
   /**
    * Render DICOM image to canvas
    */
-  renderDicomImage(imageObj) {
-    const ctx = this.canvas.getContext('2d');
+  renderDicomImage(canvas, imageObj) {
+    const ctx = canvas.getContext('2d');
     const { dataSet, arrayBuffer } = imageObj;
 
     try {
@@ -326,8 +414,8 @@ class UIManager {
       }
 
       // Set canvas size
-      this.canvas.width = dims.columns;
-      this.canvas.height = dims.rows;
+      canvas.width = dims.columns;
+      canvas.height = dims.rows;
 
       // Get window settings for display
       const window = this.loader.getWindow();
@@ -343,13 +431,13 @@ class UIManager {
       this.showSpinner(false);
     } catch (error) {
       console.error('Error rendering image:', error);
-      const ctx = this.canvas.getContext('2d');
+      const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#1a1a1a';
-      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = '#888';
       ctx.font = '12px Arial';
       ctx.textAlign = 'center';
-      ctx.fillText('Error rendering image', this.canvas.width / 2, this.canvas.height / 2);
+      ctx.fillText('Error rendering image', canvas.width / 2, canvas.height / 2);
       this.showSpinner(false);
     }
   }
@@ -370,8 +458,8 @@ class UIManager {
         console.warn('No pixel data element found');
 
         // Log diagnostic info about the DICOM object
-        const sopClassUID = DicomUtils.getString(dataSet, 'x00080016');
-        const modality = DicomUtils.getString(dataSet, 'x00080060');
+        const sopClassUID = DicomUtils.getString(dataSet, '0x00080016');
+        const modality = DicomUtils.getString(dataSet, '0x00080060');
         const imageType = DicomUtils.getString(dataSet, 'x00080008');
 
         console.log('DICOM Object Info:', {
@@ -859,9 +947,246 @@ class UIManager {
 
     setTimeout(() => alert.remove(), 3000);
   }
+
+  /**
+   * Enter fullscreen mode
+   */
+  enterFullscreen() {
+    if (!this.loader.getCurrentImage()) {
+      return;
+    }
+
+    this.isFullscreen = true;
+    this.fullscreenZoom = 1;
+    this.fullscreenPan = { x: 0, y: 0 };
+    this.fullscreenOverlay.style.display = 'flex';
+
+    this.updateFullscreenDisplay();
+  }
+
+  /**
+   * Exit fullscreen mode
+   */
+  exitFullscreen() {
+    this.isFullscreen = false;
+    this.fullscreenOverlay.style.display = 'none';
+
+    // Reset transform
+    this.fullscreenCanvas.style.transform = '';
+
+    // Update main display
+    this.updateDisplay();
+  }
+
+  /**
+   * Update fullscreen display
+   */
+  async updateFullscreenDisplay() {
+    const imageData = this.loader.getCurrentImage();
+    if (!imageData) return;
+
+    // Get current series info
+    const currentSeries = this.loader.currentSeries;
+    const currentIndex = this.loader.currentIndex;
+    const totalImages = this.loader.currentImages.length;
+
+    // Update counter
+    this.fullscreenCounter.textContent = `Image ${currentIndex + 1} of ${totalImages}`;
+
+    // Update series info
+    this.fullscreenSeriesInfo.textContent = currentSeries?.description || `Series ${currentSeries?.name || ''}`;
+
+    // Render image
+    await this.renderDicomImage(this.fullscreenCanvas, imageData);
+
+    // Apply zoom and pan
+    this.applyFullscreenTransform();
+  }
+
+  /**
+   * Setup fullscreen zoom and pan controls
+   */
+  setupFullscreenControls() {
+    let isPanning = false;
+    let lastPos = { x: 0, y: 0 };
+    let pinchStartDistance = 0;
+    let initialZoom = 1;
+
+    // Mouse wheel zoom
+    this.fullscreenCanvas.addEventListener('wheel', (e) => {
+      if (!this.isFullscreen) return;
+      e.preventDefault();
+
+      const delta = e.deltaY > 0 ? 0.9 : 1.1;
+      this.fullscreenZoom = Math.max(1, Math.min(10, this.fullscreenZoom * delta));
+
+      if (this.fullscreenZoom === 1) {
+        this.fullscreenPan = { x: 0, y: 0 };
+      }
+
+      this.applyFullscreenTransform();
+    });
+
+    // Mouse pan
+    this.fullscreenCanvas.addEventListener('mousedown', (e) => {
+      if (!this.isFullscreen || this.fullscreenZoom === 1) return;
+      isPanning = true;
+      lastPos = { x: e.clientX, y: e.clientY };
+      this.fullscreenCanvas.classList.add('zoomed');
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!isPanning) return;
+
+      const dx = e.clientX - lastPos.x;
+      const dy = e.clientY - lastPos.y;
+
+      this.fullscreenPan.x += dx;
+      this.fullscreenPan.y += dy;
+
+      lastPos = { x: e.clientX, y: e.clientY };
+      this.applyFullscreenTransform();
+    });
+
+    document.addEventListener('mouseup', () => {
+      isPanning = false;
+      this.fullscreenCanvas.classList.remove('zoomed');
+    });
+
+    // Touch pinch zoom and pan
+    let touches = [];
+
+    this.fullscreenCanvas.addEventListener('touchstart', (e) => {
+      if (!this.isFullscreen) return;
+
+      touches = Array.from(e.touches);
+
+      if (touches.length === 2) {
+        // Pinch zoom start
+        e.preventDefault();
+        const dx = touches[0].clientX - touches[1].clientX;
+        const dy = touches[0].clientY - touches[1].clientY;
+        pinchStartDistance = Math.sqrt(dx * dx + dy * dy);
+        initialZoom = this.fullscreenZoom;
+      } else if (touches.length === 1 && this.fullscreenZoom > 1) {
+        // Pan start
+        e.preventDefault();
+        lastPos = { x: touches[0].clientX, y: touches[0].clientY };
+      }
+    });
+
+    this.fullscreenCanvas.addEventListener('touchmove', (e) => {
+      if (!this.isFullscreen) return;
+
+      touches = Array.from(e.touches);
+
+      if (touches.length === 2) {
+        // Pinch zoom
+        e.preventDefault();
+        const dx = touches[0].clientX - touches[1].clientX;
+        const dy = touches[0].clientY - touches[1].clientY;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        const scale = distance / pinchStartDistance;
+        this.fullscreenZoom = Math.max(1, Math.min(10, initialZoom * scale));
+
+        if (this.fullscreenZoom === 1) {
+          this.fullscreenPan = { x: 0, y: 0 };
+        }
+
+        this.applyFullscreenTransform();
+      } else if (touches.length === 1 && this.fullscreenZoom > 1) {
+        // Pan
+        e.preventDefault();
+        const dx = touches[0].clientX - lastPos.x;
+        const dy = touches[0].clientY - lastPos.y;
+
+        this.fullscreenPan.x += dx;
+        this.fullscreenPan.y += dy;
+
+        lastPos = { x: touches[0].clientX, y: touches[0].clientY };
+        this.applyFullscreenTransform();
+      }
+    });
+
+    this.fullscreenCanvas.addEventListener('touchend', () => {
+      if (!this.isFullscreen) return;
+      touches = [];
+    });
+
+    // Swipe navigation (only when not zoomed)
+    let swipeStart = null;
+
+    this.fullscreenOverlay.addEventListener('touchstart', (e) => {
+      if (!this.isFullscreen || this.fullscreenZoom > 1) return;
+      if (e.target === this.fullscreenCanvas) return;
+
+      swipeStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    });
+
+    this.fullscreenOverlay.addEventListener('touchend', (e) => {
+      if (!this.isFullscreen || !swipeStart || this.fullscreenZoom > 1) return;
+      if (e.target === this.fullscreenCanvas) return;
+
+      const swipeEnd = { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+      const dx = swipeStart.x - swipeEnd.x;
+      const dy = swipeStart.y - swipeEnd.y;
+
+      const threshold = 50;
+
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > threshold) {
+        if (dx > 0) {
+          // Swipe left - next image
+          if (this.loader.nextImage()) {
+            this.updateFullscreenDisplay();
+          }
+        } else {
+          // Swipe right - previous image
+          if (this.loader.previousImage()) {
+            this.updateFullscreenDisplay();
+          }
+        }
+      }
+
+      swipeStart = null;
+    });
+  }
+
+  /**
+   * Apply zoom and pan transform to fullscreen canvas
+   */
+  applyFullscreenTransform() {
+    if (!this.isFullscreen) return;
+
+    // Apply CSS transform for zoom and pan
+    const transform = `translate(${this.fullscreenPan.x}px, ${this.fullscreenPan.y}px) scale(${this.fullscreenZoom})`;
+    this.fullscreenCanvas.style.transform = transform;
+
+    // Update cursor
+    if (this.fullscreenZoom > 1) {
+      this.fullscreenCanvas.classList.add('zoomed');
+    } else {
+      this.fullscreenCanvas.classList.remove('zoomed');
+    }
+  }
+
+  /**
+   * Open info modal
+   */
+  openInfoModal() {
+    this.infoModal.style.display = 'flex';
+  }
+
+  /**
+   * Close info modal
+   */
+  closeInfoModal() {
+    this.infoModal.style.display = 'none';
+  }
 }
 
 // Export for use
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = UIManager;
 }
+

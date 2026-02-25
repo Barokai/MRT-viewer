@@ -518,6 +518,24 @@ body {
   justify-content: center;
 }
 
+.btn-primary {
+  background-color: var(--accent-color);
+  color: white;
+  border-color: var(--accent-color);
+}
+
+.btn-primary:hover {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-icon-only {
+  padding: var(--spacing-sm);
+  min-width: auto;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
 .btn-icon {
   font-size: 1.25rem;
   font-weight: bold;
@@ -560,8 +578,209 @@ body {
   background: var(--accent-color);
 }
 
+/* ===========================   Fullscreen Mode
+   =========================== */
+
+.fullscreen-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #000;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+}
+
+.fullscreen-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(10px);
+  position: relative;
+  z-index: 10;
+}
+
+.fullscreen-info {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--spacing-md);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.fullscreen-image-container {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#fullscreenCanvas {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+#fullscreenCanvas.zoomed {
+  cursor: move;
+}
+
+.fullscreen-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: var(--spacing-lg) var(--spacing-md);
+  font-size: 2rem;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+  z-index: 10;
+}
+
+.fullscreen-nav-btn:hover {
+  background: rgba(88, 166, 255, 0.3);
+  border-color: var(--accent-color);
+}
+
+.fullscreen-nav-btn.prev-btn {
+  left: var(--spacing-md);
+}
+
+.fullscreen-nav-btn.next-btn {
+  right: var(--spacing-md);
+}
+
+.fullscreen-footer {
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(10px);
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
 /* ===========================
-   Responsive Design
+   Info Modal
+   =========================== */
+
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(8px);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-lg);
+}
+
+.modal-content {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  max-width: 700px;
+  max-height: 90vh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.modal-body {
+  padding: var(--spacing-lg);
+  overflow-y: auto;
+  flex: 1;
+}
+
+.modal-body h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 var(--spacing-md) 0;
+  color: var(--accent-color);
+}
+
+.library-info {
+  margin-bottom: var(--spacing-lg);
+  padding: var(--spacing-md);
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--accent-color);
+}
+
+.library-info h4 {
+  margin: 0 0 var(--spacing-sm) 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.library-info p {
+  margin: var(--spacing-xs) 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.library-info a {
+  color: var(--accent-color);
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.library-info a:hover {
+  text-decoration: underline;
+}
+
+.modal-body ul {
+  margin: var(--spacing-md) 0 0 var(--spacing-lg);
+  color: var(--text-secondary);
+}
+
+.modal-body ul li {
+  margin: var(--spacing-xs) 0;
+  font-size: 0.875rem;
+}
+
+.modal-body ul li strong {
+  color: var(--text-primary);
+}
+
+/* ===========================   Responsive Design
    =========================== */
 
 @media (max-width: 1024px) {
@@ -583,6 +802,94 @@ body {
   .patient-details {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+/* ===========================
+   Fullscreen Mode
+   =========================== */
+
+.fullscreen-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: #000;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+}
+
+.fullscreen-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(10px);
+  position: relative;
+  z-index: 10;
+}
+
+.fullscreen-info {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--spacing-md);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.fullscreen-image-container {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#fullscreenCanvas {
+  max-width: 100%;
+  max-height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+#fullscreenCanvas.zoomed {
+  cursor: move;
+}
+
+.fullscreen-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(10px);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: var(--spacing-lg) var(--spacing-md);
+  font-size: 2rem;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+  z-index: 10;
+}
+
+.fullscreen-nav-btn:hover {
+  background: rgba(88, 166, 255, 0.3);
+  border-color: var(--accent-color);
+}
+
+.fullscreen-nav-btn.prev-btn {
+  left: var(--spacing-md);
+}
+
+.fullscreen-nav-btn.next-btn {
+  right: var(--spacing-md);
 }
 
 @media (max-width: 768px) {

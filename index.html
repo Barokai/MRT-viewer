@@ -88,16 +88,83 @@
               </div>
 
               <button id="resetBtn" class="btn btn-secondary">Reset</button>
+              <button id="fullscreenBtn" class="btn btn-primary" title="Fullscreen (F)">⛶ Fullscreen</button>
             </div>
           </div>
         </div>
       </section>
     </main>
 
+    <!-- Fullscreen Overlay -->
+    <div id="fullscreenOverlay" class="fullscreen-overlay" style="display: none;">
+      <div class="fullscreen-header">
+        <button id="fullscreenBackBtn" class="btn btn-icon-only" title="Exit fullscreen (Esc)">✕</button>
+        <div class="fullscreen-info">
+          <span id="fullscreenCounter"></span>
+          <span id="fullscreenSeriesInfo"></span>
+        </div>
+      </div>
+      <div class="fullscreen-image-container">
+        <canvas id="fullscreenCanvas"></canvas>
+        <button id="fullscreenPrevBtn" class="fullscreen-nav-btn prev-btn" title="Previous">‹</button>
+        <button id="fullscreenNextBtn" class="fullscreen-nav-btn next-btn" title="Next">›</button>
+      </div>
+      <div class="fullscreen-footer">
+        <span id="fullscreenHelp">
+          Desktop: Mouse wheel to zoom, drag to pan<br>
+          Mobile: Pinch to zoom, drag to pan<br>
+          Swipe or arrow keys to navigate
+        </span>
+      </div>
+    </div>
+
     <!-- Footer -->
     <footer class="footer">
-      <p>MRT DICOM Viewer v1.0 | Desktop: Scroll wheel, arrow keys | Mobile: Use buttons or swipe</p>
+      <p>MRT DICOM Viewer v1.0 | Navigate images: Arrow keys, scroll wheel, or swipe</p>
+      <p><a href="#" id="infoLink" style="color: var(--accent-color); text-decoration: none;">About & Licenses</a></p>
     </footer>
+  </div>
+
+  <!-- Info Modal -->
+  <div id="infoModal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>About MRT DICOM Viewer</h2>
+        <button id="closeModal" class="btn btn-icon-only" title="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <h3>Libraries Used</h3>
+        <div class="library-info">
+          <h4>Cornerstone.js v2.6.1</h4>
+          <p><strong>License:</strong> MIT License</p>
+          <p><strong>Purpose:</strong> Medical image rendering and display</p>
+          <p><a href="https://github.com/cornerstonejs/cornerstone" target="_blank"
+              rel="noopener">https://github.com/cornerstonejs/cornerstone</a></p>
+        </div>
+        <div class="library-info">
+          <h4>dicom-parser v1.8.2</h4>
+          <p><strong>License:</strong> MIT License</p>
+          <p><strong>Purpose:</strong> DICOM file parsing and metadata extraction</p>
+          <p><a href="https://github.com/cornerstonejs/dicomParser" target="_blank"
+              rel="noopener">https://github.com/cornerstonejs/dicomParser</a></p>
+        </div>
+        <div class="library-info">
+          <h4>jpeg-lossless-decoder-js v2.1.2</h4>
+          <p><strong>License:</strong> MIT License</p>
+          <p><strong>Purpose:</strong> JPEG Lossless decompression for compressed DICOM images</p>
+          <p><a href="https://github.com/rii-mango/JPEGLosslessDecoderJS" target="_blank"
+              rel="noopener">https://github.com/rii-mango/JPEGLosslessDecoderJS</a></p>
+        </div>
+        <h3 style="margin-top: 24px;">Usage</h3>
+        <ul>
+          <li><strong>Navigate:</strong> Use arrow keys, scroll wheel, swipe, or navigation buttons</li>
+          <li><strong>Fullscreen:</strong> Click the fullscreen button or press F</li>
+          <li><strong>Zoom (fullscreen only):</strong> Mouse wheel (desktop) or pinch gesture (mobile)</li>
+          <li><strong>Pan (when zoomed):</strong> Click and drag (desktop) or touch and drag (mobile)</li>
+          <li><strong>Window adjustment:</strong> Use the sliders to adjust brightness and contrast</li>
+        </ul>
+      </div>
+    </div>
   </div>
 
   <!-- Libraries -->
