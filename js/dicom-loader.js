@@ -135,22 +135,27 @@ class DicomLoader {
       // Image Info
       instanceNumber: 'x00200013',
       sliceLocation: 'x00201041',
-      sliceThickness: '0x00180050',
-      imagePosition: '0x00200032',
-      imageOrientation: '0x00200037',
-      samplesPerPixel: '0x00280002',
-      rows: '0x00280010',
-      columns: '0x00280011',
-      bitsAllocated: '0x00280100',
-      bitsStored: '0x00280101',
-      pixelRepresentation: '0x00280103',
+      sliceThickness: 'x00180050',
+      imagePosition: 'x00200032',
+      imageOrientation: 'x00200037',
+      samplesPerPixel: 'x00280002',
+      rows: 'x00280010',
+      columns: 'x00280011',
+      bitsAllocated: 'x00280100',
+      bitsStored: 'x00280101',
+      pixelRepresentation: 'x00280103',
 
-      // Window/Level
-      windowCenter: '0x00401050',
-      windowWidth: '0x00401060',
+      // Window/Level (correct tags: 0028,1050 and 0028,1051)
+      windowCenter: 'x00281050',
+      windowWidth: 'x00281051',
 
       // Patient Position
-      patientPosition: '0x00180050'
+      patientPosition: 'x00185100',
+
+      // Additional overlay information from pcmv.ini
+      imageType: 'x00080008',
+      institution: 'x00080080',
+      stationName: 'x00081010'
     };
 
     const metadata = {};

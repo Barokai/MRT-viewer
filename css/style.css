@@ -302,6 +302,7 @@ body {
   max-height: 100%;
   display: block;
   cursor: crosshair;
+  margin: auto;
 }
 
 .loading-spinner {

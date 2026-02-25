@@ -458,8 +458,8 @@ class UIManager {
         console.warn('No pixel data element found');
 
         // Log diagnostic info about the DICOM object
-        const sopClassUID = DicomUtils.getString(dataSet, '0x00080016');
-        const modality = DicomUtils.getString(dataSet, '0x00080060');
+        const sopClassUID = DicomUtils.getString(dataSet, 'x00080016');
+        const modality = DicomUtils.getString(dataSet, 'x00080060');
         const imageType = DicomUtils.getString(dataSet, 'x00080008');
 
         console.log('DICOM Object Info:', {
