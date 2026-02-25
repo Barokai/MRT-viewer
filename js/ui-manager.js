@@ -38,6 +38,10 @@ class UIManager {
     this.infoModal = document.getElementById('infoModal');
     this.closeModal = document.getElementById('closeModal');
 
+    // Overlay toggle
+    this.overlayToggle = document.getElementById('overlayToggle');
+    this.showOverlay = false;
+
     // Fullscreen state
     this.isFullscreen = false;
     this.fullscreenZoom = 1;
@@ -89,6 +93,16 @@ class UIManager {
     this.infoModal.addEventListener('click', (e) => {
       if (e.target === this.infoModal) {
         this.closeInfoModal();
+      }
+    });
+
+    // Overlay toggle
+    this.overlayToggle.addEventListener('change', (e) => {
+      this.showOverlay = e.target.checked;
+      if (this.isFullscreen) {
+        this.updateFullscreenDisplay();
+      } else {
+        this.updateImage();
       }
     });
 
@@ -791,6 +805,98 @@ class UIManager {
     }
 
     ctx.putImageData(imageData, 0, 0);
+
+    // Render overlay if enabled
+    if (this.showOverlay) {
+      const patientInfo = this.loader.getPatientInfo();
+      if (patientInfo) {
+        this.renderOverlay(this.canvas, patientInfo);
+      }
+    }
+  }
+
+  /**
+   * Render DICOM overlay text on canvas corners
+   */
+  renderOverlay(canvas, patientInfo) {
+    if (!patientInfo) return;
+
+    const ctx = canvas.getContext('2d');
+    const padding = 10;
+    const lineHeight = 16;
+    const fontSize = 13;
+
+    // Set text styling
+    ctx.font = `${fontSize}px monospace`;
+    ctx.textBaseline = 'top';
+
+    // Helper to draw text with shadow for readability
+    const drawText = (text, x, y) => {
+      // Black shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+      ctx.fillText(text, x + 1, y + 1);
+      // White text
+      ctx.fillStyle = 'white';
+      ctx.fillText(text, x, y);
+    };
+
+    // LEFT TOP - Patient demographics
+    const leftTop = [];
+    if (patientInfo.patientName) leftTop.push(`${patientInfo.patientName}`);
+    if (patientInfo.patientID) leftTop.push(`ID: ${patientInfo.patientID}`);
+    if (patientInfo.patientBirthDate) leftTop.push(`DOB: ${patientInfo.patientBirthDate}`);
+    if (patientInfo.patientSex) leftTop.push(`Sex: ${patientInfo.patientSex}`);
+    if (patientInfo.patientAge) leftTop.push(`Age: ${patientInfo.patientAge}`);
+
+    leftTop.forEach((text, i) => {
+      drawText(text, padding, padding + i * lineHeight);
+    });
+
+    // LEFT BOTTOM - Series information
+    const leftBottom = [];
+    if (patientInfo.modality) leftBottom.push(`Modality: ${patientInfo.modality}`);
+    if (patientInfo.bodyPartExamined) leftBottom.push(`Body Part: ${patientInfo.bodyPartExamined}`);
+    if (patientInfo.seriesDescription) leftBottom.push(`${patientInfo.seriesDescription}`);
+    if (patientInfo.seriesDate) leftBottom.push(`Series: ${patientInfo.seriesDate}`);
+    if (patientInfo.sliceLocation !== null && patientInfo.sliceLocation !== undefined) {
+      leftBottom.push(`Slice: ${patientInfo.sliceLocation.toFixed(1)} mm`);
+    }
+    if (patientInfo.sliceThickness) leftBottom.push(`Thickness: ${patientInfo.sliceThickness} mm`);
+
+    leftBottom.forEach((text, i) => {
+      const y = canvas.height - padding - (leftBottom.length - i) * lineHeight;
+      drawText(text, padding, y);
+    });
+
+    // RIGHT TOP - Study information
+    const rightTop = [];
+    if (patientInfo.studyDescription) rightTop.push(`${patientInfo.studyDescription}`);
+    if (patientInfo.studyDate) rightTop.push(`Study: ${patientInfo.studyDate}`);
+    if (patientInfo.studyTime) rightTop.push(`Time: ${patientInfo.studyTime}`);
+    if (patientInfo.institution) rightTop.push(`${patientInfo.institution}`);
+    if (patientInfo.stationName) rightTop.push(`${patientInfo.stationName}`);
+
+    rightTop.forEach((text, i) => {
+      const textWidth = ctx.measureText(text).width;
+      const x = canvas.width - padding - textWidth;
+      drawText(text, x, padding + i * lineHeight);
+    });
+
+    // RIGHT BOTTOM - Image technical data
+    const rightBottom = [];
+    if (patientInfo.rows && patientInfo.columns) {
+      rightBottom.push(`${patientInfo.columns} × ${patientInfo.rows}`);
+    }
+    if (patientInfo.bitsAllocated) rightBottom.push(`${patientInfo.bitsAllocated} bit`);
+    if (patientInfo.imageType) rightBottom.push(`${patientInfo.imageType}`);
+    if (patientInfo.instanceNumber) rightBottom.push(`#${patientInfo.instanceNumber}`);
+
+    rightBottom.forEach((text, i) => {
+      const textWidth = ctx.measureText(text).width;
+      const x = canvas.width - padding - textWidth;
+      const y = canvas.height - padding - (rightBottom.length - i) * lineHeight;
+      drawText(text, x, y);
+    });
   }
 
   /**
@@ -998,6 +1104,14 @@ class UIManager {
 
     // Render image
     await this.renderDicomImage(this.fullscreenCanvas, imageData);
+
+    // Render overlay if enabled (after image is rendered)
+    if (this.showOverlay) {
+      const patientInfo = this.loader.getPatientInfo();
+      if (patientInfo) {
+        this.renderOverlay(this.fullscreenCanvas, patientInfo);
+      }
+    }
 
     // Apply zoom and pan
     this.applyFullscreenTransform();

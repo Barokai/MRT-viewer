@@ -557,6 +557,28 @@ body {
   color: var(--bg-primary);
 }
 
+.overlay-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  user-select: none;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--radius-sm);
+  transition: background-color var(--transition-fast);
+}
+
+.overlay-toggle:hover {
+  background-color: var(--bg-tertiary);
+}
+
+.overlay-toggle input[type="checkbox"] {
+  cursor: pointer;
+  accent-color: var(--accent-color);
+}
+
 /* ===========================
    Scrollbar Styling
    =========================== */
