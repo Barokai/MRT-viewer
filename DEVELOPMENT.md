@@ -4,14 +4,147 @@ This document contains best practices, lessons learned, and guidelines for devel
 
 > **Note**: This document is paired with `.github/copilot-instructions.md` (focused Copilot guidelines). When updating project guidelines, keep both files in sync - significant changes should be reflected in both documents.
 
+## Documentation Rules
+
+- **Do NOT create non-essential markdown files** (no summary files, change logs, etc.)
+- **Follow markdown linting rules** (proper heading hierarchy, no trailing spaces, fenced code blocks)
+- Only create/update documentation files when explicitly requested or when updating existing docs
+- Keep documentation concise and focused
+
 ## Table of Contents
 
+- [Debug Mode](#debug-mode)
 - [Code Philosophy](#code-philosophy)
 - [DICOM Tag Handling](#dicom-tag-handling)
 - [Documentation Updates](#documentation-updates)
 - [Development Best Practices](#development-best-practices)
 - [Debugging Strategies](#debugging-strategies)
 - [Common Pitfalls](#common-pitfalls)
+
+## Debug Mode
+
+### Overview
+
+The viewer includes a comprehensive debug logging system that keeps production console output clean while providing detailed diagnostics when needed.
+
+### Enabling Debug Mode
+
+**Option 1: Query String (temporary)**
+
+```sh
+http://localhost/viewer/?debug=true
+```
+
+**Option 2: LocalStorage (persistent)**
+
+```javascript
+// In browser console
+Debug.enable()   // Enable debug mode
+Debug.disable()  // Disable debug mode
+Debug.toggle()   // Toggle debug mode
+```
+
+**Option 3: Direct localStorage**
+
+```javascript
+localStorage.setItem('debugMode', 'true')
+```
+
+### Debug Logger API
+
+The `Debug` object is available globally:
+
+```javascript
+// Debug-level logs (only shown when debug mode is enabled)
+window.Debug.log('Detailed diagnostic info', { someData });
+
+// Important info (always shown, but not an error/warning)
+window.Debug.info('✓ JPEG Lossless compression detected');
+
+// Warnings (always shown)
+window.Debug.warn('Missing DICOM tag, using fallback');
+
+// Errors (always shown)
+window.Debug.error('Critical error occurred', error);
+
+// Check if debug mode is enabled
+if (window.Debug.isEnabled()) {
+  // Expensive debug operations
+}
+```
+
+### What Gets Logged
+
+**Production (debug OFF)**:
+
+- ✅ Critical errors (file loading failures, parsing errors)
+- ✅ Important warnings (unsupported compression, missing tags with fallback)
+- ✅ Key status messages (JPEG Lossless detected, series loaded)
+- ❌ Verbose diagnostic logs
+- ❌ Pixel data extraction details
+- ❌ JPEG fragment parsing
+- ❌ Dimension calculations
+- ❌ Window/level calculations
+
+**Debug Mode (debug ON)**:
+
+- ✅ All of the above, plus:
+- ✅ Detailed DICOM tag inspection
+- ✅ Pixel data extraction process
+- ✅ JPEG decompression steps (fragment parsing, byte offsets)
+- ✅ Dimension calculation logic
+- ✅ Window/level setting decisions
+- ✅ Transfer syntax and compression info
+- ✅ ArrayBuffer and TypedArray operations
+
+### Guidelines for Adding Logs
+
+**Use `Debug.log()` for**:
+
+- Verbose diagnostic information
+- Step-by-step algorithm progress
+- Data structure inspection
+- Performance metrics
+- Anything not needed by end users
+
+**Use `Debug.info()` for**:
+
+- Important status updates users might want to see
+- Successful operations worth noting
+- Compression format detection
+- Series loading completion
+
+**Use `Debug.warn()` (always shown) for**:
+
+- Recoverable issues
+- Fallback behavior
+- Missing optional data with defaults
+- Potential problems users should know about
+
+**Use `Debug.error()` (always shown) for**:
+
+- Critical failures
+- Unhandled exceptions
+- File loading errors
+- Parsing failures
+
+### Example Usage
+
+```javascript
+// Good: Debug logging for detailed diagnostics
+window.Debug.log('Extracted dimensions from elements:', {
+  rows, columns, bitsAllocated, samplesPerPixel
+});
+
+// Good: Info for important status
+window.Debug.info('Successfully loaded 25 images');
+
+// Good: Warning for user-facing issues
+window.Debug.warn('Missing Window Width tag, using auto-windowing');
+
+// Good: Error for critical failures
+window.Debug.error('Failed to parse DICOM file:', error);
+```
 
 ## Code Philosophy
 
@@ -331,11 +464,11 @@ When bumping version, update:
 
 ```markdown
 <!-- README.md (changelog section) -->
-### Version 2.0 (Current Release)
+### Version 2.0.1 (Current Release)
 
-- **New**: Feature description
-- **Fixed**: Bug description
-- **Improved**: Enhancement description
+- **New**: Debug logging system with enable/disable/toggle
+- **Fixed**: Variable shadowing bug blocking global window access
+- **Improved**: Clean production console with controlled debug output
 ```
 
 ### Git Commit Message Format
@@ -351,6 +484,7 @@ Use descriptive, conventional commit messages:
 ```
 
 **Types**:
+
 - `feat`: New feature
 - `fix`: Bug fix
 - `docs`: Documentation only
@@ -361,6 +495,7 @@ Use descriptive, conventional commit messages:
 - `chore`: Maintenance tasks
 
 **Examples**:
+
 ```
 feat(overlay): add DICOM metadata overlay with toggle control
 
@@ -373,11 +508,12 @@ Version: 2.0.0
 ```
 
 ```
-fix(dicom): correct bits allocated display and tag format
+fix(debug): fix variable shadowing and debug API access
 
-- Use getUint16 for numeric DICOM values
-- Fix tag format from 0x to x prefix
-- Add null safety for overlay values
+- Rename const window to windowSettings in ui-manager.js
+- Update all Debug calls to use window.Debug.* prefix
+- Add localStorage persistence for debug mode
+- Update documentation with correct API usage
 
 Version: 2.0.1
 ```

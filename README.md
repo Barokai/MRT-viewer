@@ -140,6 +140,33 @@ The overlay display is inspired by Siemens MagicView's pcmv.ini configuration:
 - Safari 12+
 - Edge 79+
 
+### Debug Mode
+
+For development and troubleshooting, enable debug mode to see detailed console logging:
+
+**Enable via URL**:
+
+```sh
+http://your-server.com/web/?debug=true
+```
+
+**Enable via Console**:
+
+```javascript
+window.Debug.enable()   // Enable detailed logging
+window.Debug.disable()  // Disable detailed logging
+```
+
+Debug mode provides:
+
+- Detailed DICOM tag inspection
+- Pixel data extraction diagnostics
+- JPEG decompression step-by-step logs
+- Dimension and windowing calculations
+- Transfer syntax and compression info
+
+See [DEVELOPMENT.md](DEVELOPMENT.md) for more details on debug logging.
+
 ### File Format
 
 All image files in `SERIES/` directories should be standard DICOM files (DCM format). The viewer automatically:
@@ -275,7 +302,16 @@ For issues with:
 
 ## Changelog
 
-### Version 2.0 (Current Release)
+### Version 2.0.1 (Current Release)
+
+- **New**: Implemented debug logging system with enable/disable/toggle
+- **New**: Added localStorage and query string support for debug mode (`?debug=true`)
+- **Fixed**: Variable shadowing bug in ui-manager.js blocking global window access
+- **Fixed**: All debug calls now use correct `window.Debug.*` API
+- **Improved**: Clean production console (97+ console calls migrated to Debug API)
+- **Docs**: Updated all documentation with correct Debug API usage
+
+### Version 2.0 (Previous Release)
 
 - **New**: Fullscreen mode with zoom and pan capabilities
 - **New**: DICOM overlay display (4-corner text annotations)

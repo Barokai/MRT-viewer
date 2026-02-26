@@ -21,13 +21,13 @@ class DicomLoader {
       // Enable Cornerstone for the canvas
       if (window.cornerstone && window.cornerstone.enable) {
         window.cornerstone.enable(canvas);
-        console.log('Cornerstone initialized successfully');
+        window.Debug.log('Cornerstone initialized successfully');
       } else {
-        console.warn('Cornerstone library not fully loaded, proceeding with fallback rendering');
+        window.Debug.warn('Cornerstone library not fully loaded, proceeding with fallback rendering');
       }
       return true;
     } catch (error) {
-      console.error('Error initializing Cornerstone:', error);
+      window.Debug.error('Error initializing Cornerstone:', error);
       // Continue anyway - we have fallback rendering
       return false;
     }
@@ -96,7 +96,7 @@ class DicomLoader {
 
       return imageObject;
     } catch (error) {
-      console.error('Error loading DICOM image:', error);
+      window.Debug.error('Error loading DICOM image:', error);
       throw error;
     }
   }
@@ -186,7 +186,7 @@ class DicomLoader {
       const images = [];
       let patientInfo = null;
 
-      console.log(`Loading series ${seriesName}...`);
+      window.Debug.log(`Loading series ${seriesName}...`);
 
       for (let i = 0; i < imageFiles.length; i++) {
         const fileName = imageFiles[i];
@@ -203,9 +203,9 @@ class DicomLoader {
         } catch (error) {
           // Silently skip non-image DICOM objects (SR, PR, etc.)
           if (error.message.includes('Not a displayable image')) {
-            console.log(`Skipping non-image DICOM object: ${fileName}`);
+            window.Debug.log(`Skipping non-image DICOM object: ${fileName}`);
           } else {
-            console.warn(`Failed to load ${filePath}:`, error);
+            window.Debug.warn(`Failed to load ${filePath}:`, error);
           }
           // Continue loading other images
         }
@@ -222,10 +222,10 @@ class DicomLoader {
         description: patientInfo?.seriesDescription || `Series ${seriesName}`
       });
 
-      console.log(`Successfully loaded ${images.length} images for series ${seriesName}`);
+      window.Debug.log(`Successfully loaded ${images.length} images for series ${seriesName}`);
       return this.series.get(seriesName);
     } catch (error) {
-      console.error(`Error loading series ${seriesName}:`, error);
+      window.Debug.error(`Error loading series ${seriesName}:`, error);
       throw error;
     }
   }
@@ -243,7 +243,7 @@ class DicomLoader {
   selectSeries(seriesName) {
     const series = this.series.get(seriesName);
     if (!series) {
-      console.error(`Series ${seriesName} not found`);
+      window.Debug.error(`Series ${seriesName} not found`);
       return false;
     }
 
@@ -251,7 +251,7 @@ class DicomLoader {
     this.currentImages = series.images;
     this.currentIndex = 0;
 
-    console.log(`Selected series: ${seriesName} (${this.currentImages.length} images)`);
+    window.Debug.log(`Selected series: ${seriesName} (${this.currentImages.length} images)`);
     return true;
   }
 

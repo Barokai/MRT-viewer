@@ -29,7 +29,7 @@ class DicomUtils {
       // Convert ArrayBuffer to Uint8Array for dicom-parser
       return new Uint8Array(arrayBuffer);
     } catch (error) {
-      console.error('Error fetching DICOM file:', error);
+      window.Debug.error('Error fetching DICOM file:', error);
       throw error;
     }
   }
@@ -42,7 +42,7 @@ class DicomUtils {
       const dataSet = dicomParser.parseDicom(arrayBuffer);
       return dataSet;
     } catch (error) {
-      console.error('Error parsing DICOM:', error);
+      window.Debug.error('Error parsing DICOM:', error);
       throw error;
     }
   }
@@ -62,7 +62,7 @@ class DicomUtils {
       const value = dataSet.string(tag);
       return value ? value.trim() : null;
     } catch (error) {
-      console.warn(`Error getting value for tag ${tag}:`, error);
+      window.Debug.warn(`Error getting value for tag ${tag}:`, error);
       return null;
     }
   }
@@ -74,7 +74,7 @@ class DicomUtils {
     try {
       return dataSet.floatString(tag);
     } catch (error) {
-      console.warn(`Error getting numeric value for tag ${tag}:`, error);
+      window.Debug.warn(`Error getting numeric value for tag ${tag}:`, error);
       return null;
     }
   }
@@ -109,7 +109,7 @@ class DicomUtils {
         return spacing.split('\\').map(s => parseFloat(s));
       }
     } catch (error) {
-      console.warn('Error getting pixel spacing:', error);
+      window.Debug.warn('Error getting pixel spacing:', error);
     }
     return [1, 1];
   }
@@ -143,7 +143,7 @@ class DicomUtils {
           const transferSyntax = this.getString(dataSet, 'x00020010');
           const samplesPerPixel = this.getUint16(dataSet, 'x00280002');
 
-          console.log('Extracted dimensions from elements:', {
+          window.Debug.log('Extracted dimensions from elements:', {
             rows,
             columns,
             bitsAllocated,
@@ -154,35 +154,38 @@ class DicomUtils {
             transferSyntax
           });
 
-          console.log('Transfer Syntax UID:', transferSyntax);
+          window.Debug.log('Transfer Syntax UID:', transferSyntax);
 
-          // Check if compressed
+          // Check compression type
           if (transferSyntax) {
             const compressionInfo = this.getCompressionInfo(transferSyntax);
-            console.log('Compression info:', compressionInfo);
+            window.Debug.log('Compression info:', compressionInfo);
 
-            if (compressionInfo.isCompressed) {
-              console.warn('⚠️ COMPRESSED PIXEL DATA DETECTED');
+            // JPEG Lossless (1.2.840.10008.1.2.4.70) is supported via jpeg-lossless-decoder-js
+            if (compressionInfo.isCompressed && transferSyntax !== '1.2.840.10008.1.2.4.70') {
+              console.warn('⚠️ UNSUPPORTED COMPRESSION DETECTED');
               console.warn(`Compression: ${compressionInfo.name}`);
-              console.warn('This viewer does not support compressed DICOM files.');
-              console.warn('Please use uncompressed DICOM files or add a decompression library.');
+              console.warn('This viewer supports: Uncompressed and JPEG Lossless (1.2.840.10008.1.2.4.70)');
+              console.warn('Other compressed formats may not display correctly.');
+            } else if (transferSyntax === '1.2.840.10008.1.2.4.70') {
+              window.Debug.info('✓ JPEG Lossless compression detected');
             }
           }
         }
       } catch (e) {
-        console.warn('Direct element access failed:', e);
+        window.Debug.warn('Direct element access failed:', e);
       }
 
       // Validate dimensions
       if (isNaN(rows) || isNaN(columns) || rows < 64 || columns < 64 || rows > 4096 || columns > 4096) {
-        console.warn('Invalid or missing dimensions, using defaults: rows=512, columns=512');
+        window.Debug.warn('Invalid or missing dimensions, using defaults: rows=512, columns=512');
         rows = 512;
         columns = 512;
       }
 
       return { rows, columns };
     } catch (error) {
-      console.warn('Error getting image dimensions:', error);
+      window.Debug.warn('Error getting image dimensions:', error);
       return { rows: 512, columns: 512 };
     }
   }
@@ -259,7 +262,7 @@ class DicomUtils {
 
       return { windowCenter, windowWidth };
     } catch (error) {
-      console.warn('Error getting window settings:', error);
+      window.Debug.warn('Error getting window settings:', error);
       return { windowCenter: null, windowWidth: null };
     }
   }
@@ -274,7 +277,7 @@ class DicomUtils {
     try {
       // Try to fetch index or scan directory
       // For static sites, we rely on manual SERIES folder setup
-      console.log('Scanning for series in:', basePath);
+      window.Debug.log('Scanning for series in:', basePath);
 
       // Attempt to fetch a directory listing (if server supports it)
       try {
@@ -286,14 +289,14 @@ class DicomUtils {
           return seriesMatch.map(m => m.match(/(\d{6})/)[1]);
         }
       } catch (e) {
-        console.warn('Directory listing not supported, using fallback');
+        window.Debug.warn('Directory listing not supported, using fallback');
       }
 
       // Fallback: return common series numbers
       // User should manually configure or place SERIES folder
       return [];
     } catch (error) {
-      console.error('Error scanning series directory:', error);
+      window.Debug.error('Error scanning series directory:', error);
       return [];
     }
   }
@@ -319,7 +322,7 @@ class DicomUtils {
           .sort((a, b) => parseInt(a) - parseInt(b));
       }
     } catch (error) {
-      console.warn(`Error listing files in ${seriesPath}:`, error);
+      window.Debug.warn(`Error listing files in ${seriesPath}:`, error);
     }
 
     return files;

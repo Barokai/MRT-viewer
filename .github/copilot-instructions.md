@@ -4,6 +4,13 @@ This document provides essential guidelines for GitHub Copilot when assisting wi
 
 > **Note**: Keep this file in sync with `DEVELOPMENT.md`. When making significant changes to project guidelines, update both files.
 
+## Documentation Rules
+
+- **Do NOT create non-essential markdown files** (no summary files, change logs, etc.)
+- **Follow markdown linting rules** (proper heading hierarchy, no trailing spaces, fenced code blocks)
+- Only create/update documentation files when explicitly requested or when updating existing docs
+- Keep documentation concise and focused
+
 ## Critical Rules
 
 ### 1. DICOM Tag Format (MOST IMPORTANT!)
@@ -33,7 +40,40 @@ const patientName = DicomUtils.getStringValue(dataSet, "x00100010"); // Returns 
 
 **Never assume metadata strings are clean** - they may contain control characters. Always prefer dataSet access for numeric values.
 
-### 3. Code Philosophy
+### 3. Debug Logging
+
+**Use the Debug logger for all console output:**
+
+```javascript
+// ✅ Debug-only diagnostics (hidden in production)
+window.Debug.log("Detailed diagnostic info", { data });
+window.Debug.log("Parsing JPEG fragment", offset, length);
+
+// ✅ Important status (always shown)
+window.Debug.info("✓ Successfully loaded 25 images");
+
+// ✅ Warnings (always shown)
+window.Debug.warn("Missing tag, using fallback");
+
+// ✅ Errors (always shown)
+window.Debug.error("Critical failure:", error);
+```
+
+**Guidelines**:
+
+- Use `Debug.log()` for verbose diagnostics (shown only when debug mode enabled)
+- Use `Debug.info()` for important status messages (always shown)
+- Use `Debug.warn()` for recoverable issues (always shown)
+- Use `Debug.error()` for critical failures (always shown)
+- Never use raw `console.log()` - always use Debug API
+
+**Enable debug mode**:
+
+- URL: `?debug=true`
+- Console: `Debug.enable()`
+- localStorage: `localStorage.setItem('debugMode', 'true')`
+
+### 4. Code Philosophy
 
 - **Lightweight**: Use vanilla JavaScript, avoid unnecessary dependencies
 - **Clear reasoning**: Comment WHY, not just WHAT

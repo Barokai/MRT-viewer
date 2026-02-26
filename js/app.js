@@ -15,7 +15,7 @@ class MRTViewer {
    */
   async init() {
     try {
-      console.log('Initializing MRT DICOM Viewer...');
+      window.Debug.info('Initializing MRT DICOM Viewer...');
 
       // Initialize Cornerstone
       const canvas = document.getElementById('dicomCanvas');
@@ -24,9 +24,9 @@ class MRTViewer {
       // Attempt to auto-discover series
       await this.discoverAndLoadSeries();
 
-      console.log('MRT DICOM Viewer initialized successfully');
+      window.Debug.info('MRT DICOM Viewer initialized successfully');
     } catch (error) {
-      console.error('Error initializing viewer:', error);
+      window.Debug.error('Error initializing viewer:', error);
       this.ui.showError('Failed to initialize viewer: ' + error.message);
     }
   }
@@ -55,12 +55,12 @@ class MRTViewer {
           }
         }
       } catch (e) {
-        console.log('Directory listing not available, using common series numbers');
+        window.Debug.log('Directory listing not available, using common series numbers');
       }
 
       // If no directories found from listing, try common series numbers
       if (seriesToTry.length === 0) {
-        console.log('Trying default series numbers 000001-000008...');
+        window.Debug.log('Trying default series numbers 000001-000008...');
         for (let i = 1; i <= 8; i++) {
           seriesToTry.push(String(i).padStart(6, '0'));
         }
@@ -75,7 +75,7 @@ class MRTViewer {
         return;
       }
 
-      console.log(`Found ${seriesToTry.length} potential series`);
+      window.Debug.log(`Found ${seriesToTry.length} potential series`);
 
       // Load each series
       let loadedCount = 0;
@@ -89,7 +89,7 @@ class MRTViewer {
             loadedCount++;
           }
         } catch (error) {
-          console.warn(`Failed to load series ${seriesNum}:`, error);
+          window.Debug.warn(`Failed to load series ${seriesNum}:`, error);
           // Continue trying other series
         }
       }
@@ -110,9 +110,9 @@ class MRTViewer {
       }
 
       this.ui.showSpinner(false);
-      console.log(`Successfully loaded ${loadedCount} series`);
+      window.Debug.info(`Successfully loaded ${loadedCount} series`);
     } catch (error) {
-      console.error('Error discovering series:', error);
+      window.Debug.error('Error discovering series:', error);
       this.ui.showError('Error loading series: ' + error.message);
       this.ui.showSpinner(false);
     }
@@ -161,7 +161,7 @@ class MRTViewer {
 
       return files;
     } catch (error) {
-      console.warn(`Error getting files from ${seriesPath}:`, error);
+      window.Debug.warn(`Error getting files from ${seriesPath}:`, error);
       return [];
     }
   }
@@ -201,13 +201,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Expose to global scope for debugging
   window.viewer = viewer;
-});
 
-// Handle any unhandled errors
-window.addEventListener('error', (event) => {
-  console.error('Unhandled error:', event.error);
-});
+  // Handle any unhandled errors (set up after Debug is ready)
+  window.addEventListener('error', (event) => {
+    window.Debug.error('Unhandled error:', event.error);
+  });
 
-window.addEventListener('unhandledrejection', (event) => {
-  console.error('Unhandled rejection:', event.reason);
+  window.addEventListener('unhandledrejection', (event) => {
+    window.Debug.error('Unhandled rejection:', event.reason);
+  });
 });

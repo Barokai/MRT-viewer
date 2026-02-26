@@ -400,7 +400,7 @@ class UIManager {
 
       // Get DICOM-specified window settings
       const dicomWindowSettings = DicomUtils.getWindowSettings(dataSet);
-      console.log('DICOM window settings:', dicomWindowSettings);
+      window.Debug.log('DICOM window settings:', dicomWindowSettings);
 
       // Extract pixel data first
       let dims = DicomUtils.getImageDimensions(dataSet);
@@ -421,7 +421,7 @@ class UIManager {
           if (actualPixels === dim * dim) {
             dims = { rows: dim, columns: dim };
             found = true;
-            console.log('Calculated dimensions from pixel data:', dims);
+            window.Debug.log('Calculated dimensions from pixel data:', dims);
             break;
           }
         }
@@ -430,7 +430,7 @@ class UIManager {
           // Default to square root approximation
           const approxDim = Math.floor(Math.sqrt(actualPixels));
           dims = { rows: approxDim, columns: approxDim };
-          console.log('Using square root approximation for dimensions:', dims);
+          window.Debug.log('Using square root approximation for dimensions:', dims);
         }
       }
 
@@ -444,19 +444,19 @@ class UIManager {
       canvas.height = dims.rows;
 
       // Get window settings for display
-      const window = this.loader.getWindow();
+      const windowSettings = this.loader.getWindow();
 
       // Apply windowing and render
-      this.renderPixelData(ctx, pixelData, dims, window, dicomWindowSettings);
+      this.renderPixelData(ctx, pixelData, dims, windowSettings, dicomWindowSettings);
 
       // Update info
       const meta = imageObj.metadata;
-      const infoText = `${dims.columns}×${dims.rows} | WL: ${window.center} WW: ${window.width}`;
+      const infoText = `${dims.columns}×${dims.rows} | WL: ${windowSettings.center} WW: ${windowSettings.width}`;
       this.imageInfo.textContent = infoText;
 
       this.showSpinner(false);
     } catch (error) {
-      console.error('Error rendering image:', error);
+      window.Debug.error('Error rendering image:', error);
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#1a1a1a';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -474,21 +474,21 @@ class UIManager {
   extractPixelData(dataSet, dims) {
     try {
       if (!dataSet || !dataSet.elements) {
-        console.warn('Invalid dataset structure');
+        window.Debug.warn('Invalid dataset structure');
         return null;
       }
 
       const pixelDataElement = dataSet.elements['x7fe00010'];
 
       if (!pixelDataElement) {
-        console.warn('No pixel data element found');
+        window.Debug.warn('No pixel data element found');
 
         // Log diagnostic info about the DICOM object
         const sopClassUID = DicomUtils.getString(dataSet, 'x00080016');
         const modality = DicomUtils.getString(dataSet, 'x00080060');
         const imageType = DicomUtils.getString(dataSet, 'x00080008');
 
-        console.log('DICOM Object Info:', {
+        window.Debug.log('DICOM Object Info:', {
           sopClassUID,
           modality,
           imageType,
@@ -497,7 +497,7 @@ class UIManager {
 
         // Log some common image-related tags to see what's available
         const tags = ['x00280010', 'x00280011', 'x00280100', 'x7fe00010', 'x7fe01010'];
-        console.log('Image-related tags:', tags.map(tag => ({
+        window.Debug.log('Image-related tags:', tags.map(tag => ({
           tag,
           present: !!dataSet.elements[tag]
         })));
@@ -505,7 +505,7 @@ class UIManager {
         return null;
       }
 
-      console.log('Pixel data element found:', {
+      window.Debug.log('Pixel data element found:', {
         dataOffset: pixelDataElement.dataOffset,
         length: pixelDataElement.length,
         vr: pixelDataElement.vr
@@ -515,7 +515,7 @@ class UIManager {
       const dataLength = pixelDataElement.length;
 
       if (dataOffset === undefined || dataLength === 0) {
-        console.warn('Invalid pixel data offset or length', { dataOffset, dataLength });
+        window.Debug.warn('Invalid pixel data offset or length', { dataOffset, dataLength });
         return null;
       }
 
@@ -523,18 +523,18 @@ class UIManager {
       const transferSyntax = DicomUtils.getString(dataSet, 'x00020010');
       const compressionInfo = DicomUtils.getCompressionInfo(transferSyntax);
 
-      console.log('Transfer syntax:', transferSyntax, 'Compressed:', compressionInfo.isCompressed);
+      window.Debug.log('Transfer syntax:', transferSyntax, 'Compressed:', compressionInfo.isCompressed);
 
       // Use the buffer from dicom-parser's byteArray
       const buffer = dataSet.byteArray ? dataSet.byteArray.buffer : (dataSet.arrayBuffer || null);
 
-      console.log('ArrayBuffer info:', {
+      window.Debug.log('ArrayBuffer info:', {
         arrayBufferByteLength: buffer ? buffer.byteLength : 'no buffer',
         offsetValid: buffer && (dataOffset + dataLength <= buffer.byteLength)
       });
 
       if (!buffer) {
-        console.warn('No buffer available in dataSet');
+        window.Debug.warn('No buffer available in dataSet');
         return null;
       }
 
@@ -542,7 +542,7 @@ class UIManager {
 
       // Handle compressed pixel data
       if (compressionInfo.isCompressed) {
-        console.log('Attempting to decompress JPEG Lossless data...');
+        window.Debug.log('Attempting to decompress JPEG Lossless data...');
 
         try {
           // DICOM encapsulated pixel data has fragments with item tags
@@ -551,7 +551,7 @@ class UIManager {
           let offset = 0;
           let fragments = [];
 
-          console.log('Parsing encapsulated pixel data...');
+          window.Debug.log('Parsing encapsulated pixel data...');
 
           // Parse encapsulated format
           while (offset < dataLength - 8) {
@@ -559,7 +559,7 @@ class UIManager {
             const group = view.getUint16(offset + 2, true);
             offset += 4;
 
-            console.log(`Offset ${offset - 4}: tag=0x${tag.toString(16).padStart(4, '0')}, group=0x${group.toString(16).padStart(4, '0')}`);
+            window.Debug.log(`Offset ${offset - 4}: tag=0x${tag.toString(16).padStart(4, '0')}, group=0x${group.toString(16).padStart(4, '0')}`);
 
             // Look for Item tags (0xFFFE, 0xE000) or Sequence Delimiter (0xFFFE, 0xE0DD)
             if (tag === 0xFFFE && group === 0xE000) {
@@ -567,11 +567,11 @@ class UIManager {
               const length = view.getUint32(offset, true);
               offset += 4;
 
-              console.log(`  Item length: ${length} bytes`);
+              window.Debug.log(`  Item length: ${length} bytes`);
 
               if (length === 0) {
                 // This is the offset table (first item) - skip it
-                console.log('  Skipping offset table');
+                window.Debug.log('  Skipping offset table');
                 continue;
               }
 
@@ -582,36 +582,36 @@ class UIManager {
                 // Check if this looks like JPEG (starts with 0xFF)
                 if (fragment[0] === 0xFF) {
                   fragments.push(fragment);
-                  console.log(`  Found JPEG fragment ${fragments.length}:`, length, 'bytes');
+                  window.Debug.log(`  Found JPEG fragment ${fragments.length}:`, length, 'bytes');
                 }
 
                 offset += length;
               } else {
-                console.log('  Invalid length, stopping');
+                window.Debug.log('  Invalid length, stopping');
                 break;
               }
             } else if (tag === 0xFFFE && group === 0xE0DD) {
               // Sequence delimiter - end of fragments
-              console.log('  Sequence delimiter found');
+              window.Debug.log('  Sequence delimiter found');
               break;
             } else {
-              console.log('  Unknown tag, stopping parse');
+              window.Debug.log('  Unknown tag, stopping parse');
               break;
             }
           }
 
           if (fragments.length === 0) {
-            console.warn('No valid JPEG fragments found in encapsulated data');
+            window.Debug.warn('No valid JPEG fragments found in encapsulated data');
             // Don't fallback - this data is definitely encapsulated but invalid
           } else {
-            console.log(`Found ${fragments.length} JPEG fragment(s)`);
+            window.Debug.log(`Found ${fragments.length} JPEG fragment(s)`);
           }
 
           if (fragments.length > 0) {
             // Use the first fragment (single-frame images have one fragment)
             const jpegData = fragments[0];
-            console.log('Decoding JPEG data:', jpegData.length, 'bytes');
-            console.log('First bytes:', Array.from(jpegData.slice(0, 10)).map(b => '0x' + b.toString(16).padStart(2, '0')).join(' '));
+            window.Debug.log('Decoding JPEG data:', jpegData.length, 'bytes');
+            window.Debug.log('First bytes:', Array.from(jpegData.slice(0, 10)).map(b => '0x' + b.toString(16).padStart(2, '0')).join(' '));
 
             // Check if decoder is available
             if (typeof window.Decoder !== 'undefined') {
@@ -619,13 +619,13 @@ class UIManager {
               const decompressed = decoder.decode(jpegData.buffer, jpegData.byteOffset, jpegData.byteLength);
 
               if (decompressed && decompressed.buffer) {
-                console.log('Successfully decompressed:', decompressed.length, 'values');
+                window.Debug.log('Successfully decompressed:', decompressed.length, 'values');
 
                 // Check if this is RGB data (samples per pixel = 3)
                 const samplesPerPixel = DicomUtils.getUint16(dataSet, 'x00280002') || 1;
                 const bitsAllocated = DicomUtils.getUint16(dataSet, 'x00280100') || 16;
 
-                console.log('Samples per pixel:', samplesPerPixel, 'Bits allocated:', bitsAllocated);
+                window.Debug.log('Samples per pixel:', samplesPerPixel, 'Bits allocated:', bitsAllocated);
 
                 // Convert to appropriate array type
                 if (bitsAllocated === 16) {
@@ -634,59 +634,59 @@ class UIManager {
                   pixelData = new Uint8Array(decompressed.buffer);
                 }
 
-                console.log('Decompressed pixel data:', pixelData.length, 'values');
+                window.Debug.log('Decompressed pixel data:', pixelData.length, 'values');
 
                 // For RGB images, adjust dimensions (actual pixels = values / 3)
                 if (samplesPerPixel === 3) {
-                  console.log('RGB image detected, values will be divided by 3 for pixel count');
+                  window.Debug.log('RGB image detected, values will be divided by 3 for pixel count');
                 }
 
                 return pixelData;
               }
             } else {
-              console.error('JPEG Lossless Decoder not loaded - check if library loaded correctly');
-              console.log('Available on window:', Object.keys(window).filter(k => k.includes('Decoder') || k.includes('jpeg') || k.includes('lossless')));
+              window.Debug.error('JPEG Lossless Decoder not loaded - check if library loaded correctly');
+              window.Debug.log('Available on window:', Object.keys(window).filter(k => k.includes('Decoder') || k.includes('jpeg') || k.includes('lossless')));
             }
           }
         } catch (e) {
-          console.error('Decompression failed:', e);
-          console.error('Error stack:', e.stack);
+          window.Debug.error('Decompression failed:', e);
+          window.Debug.error('Error stack:', e.stack);
         }
       }
 
       // Try uncompressed Uint16Array (16-bit pixel data)
       try {
         const uint16Length = dataLength / 2;
-        console.log('Attempting Uint16Array with length:', uint16Length);
+        window.Debug.log('Attempting Uint16Array with length:', uint16Length);
         pixelData = new Uint16Array(buffer, dataOffset, uint16Length);
 
-        console.log('Uint16Array created, length:', pixelData.length);
+        window.Debug.log('Uint16Array created, length:', pixelData.length);
         if (pixelData && pixelData.length > 0) {
-          console.log('Extracted Uint16 pixel data:', pixelData.length, 'pixels');
+          window.Debug.log('Extracted Uint16 pixel data:', pixelData.length, 'pixels');
           return pixelData;
         }
       } catch (e) {
-        console.warn('Uint16 extraction error:', e.message);
+        window.Debug.warn('Uint16 extraction error:', e.message);
       }
 
       // Try Uint8Array (8-bit pixel data)
       try {
-        console.log('Attempting Uint8Array with length:', dataLength);
+        window.Debug.log('Attempting Uint8Array with length:', dataLength);
         pixelData = new Uint8Array(buffer, dataOffset, dataLength);
 
-        console.log('Uint8Array created, length:', pixelData.length);
+        window.Debug.log('Uint8Array created, length:', pixelData.length);
         if (pixelData && pixelData.length > 0) {
-          console.log('Extracted Uint8 pixel data:', pixelData.length, 'pixels');
+          window.Debug.log('Extracted Uint8 pixel data:', pixelData.length, 'pixels');
           return pixelData;
         }
       } catch (e) {
-        console.warn('Uint8 extraction error:', e.message);
+        window.Debug.warn('Uint8 extraction error:', e.message);
       }
 
-      console.warn('Could not extract pixel data');
+      window.Debug.warn('Could not extract pixel data');
       return null;
     } catch (error) {
-      console.warn('Error extracting pixel data:', error);
+      window.Debug.warn('Error extracting pixel data:', error);
       return null;
     }
   }
@@ -701,7 +701,7 @@ class UIManager {
     const isRGB = actualValues === expectedPixels * 3;
     const actualPixels = isRGB ? actualValues / 3 : actualValues;
 
-    console.log('Rendering:', {
+    window.Debug.log('Rendering:', {
       expectedPixels,
       actualValues,
       actualPixels,
@@ -714,7 +714,7 @@ class UIManager {
     if (actualPixels !== expectedPixels) {
       const side = Math.floor(Math.sqrt(actualPixels));
       if (side * side === actualPixels || Math.abs(side * side - actualPixels) < side) {
-        console.log(`Recalculating dimensions from pixel count: ${side}×${side}`);
+        window.Debug.log(`Recalculating dimensions from pixel count: ${side}×${side}`);
         dims.rows = side;
         dims.columns = side;
       }
@@ -728,7 +728,7 @@ class UIManager {
       if (pixelData[i] > maxVal) maxVal = pixelData[i];
     }
 
-    console.log('Pixel value range:', { minVal, maxVal });
+    window.Debug.log('Pixel value range:', { minVal, maxVal });
 
     const imageData = ctx.createImageData(dims.columns, dims.rows);
     const data = imageData.data;
@@ -752,25 +752,25 @@ class UIManager {
       if (dicomWindowSettings.windowCenter !== null && dicomWindowSettings.windowWidth !== null) {
         wl = dicomWindowSettings.windowCenter;
         ww = dicomWindowSettings.windowWidth;
-        console.log('Using DICOM window settings');
+        window.Debug.log('Using DICOM window settings');
       } else {
         // Auto-window based on actual data range
         wl = (maxVal + minVal) / 2;
         ww = dataRange * 1.2; // 20% wider window for better contrast
-        console.log('Using auto-windowing based on data range');
+        window.Debug.log('Using auto-windowing based on data range');
       }
     } else {
       // Use user's slider settings
       wl = currentWindow.center;
       ww = currentWindow.width;
-      console.log('Using user slider settings');
+      window.Debug.log('Using user slider settings');
     }
 
     const min = wl - ww / 2;
     const max = wl + ww / 2;
     const range = max - min || 1; // Prevent division by zero
 
-    console.log('Window settings:', { wl, ww, min, max, autoWindowing: isDefaultSettings });
+    window.Debug.log('Window settings:', { wl, ww, min, max, autoWindowing: isDefaultSettings });
 
     // Map pixel values to display (preserve RGB color overlays when present)
     const totalPixels = dims.rows * dims.columns;
@@ -910,7 +910,7 @@ class UIManager {
     if (currentImage) {
       // Get bitsAllocated directly from dataSet as number (not from metadata string)
       const bits = currentImage.dataSet ? DicomUtils.getUint16(currentImage.dataSet, 'x00280100') : null;
-      console.log('DEBUG canvas overlay bits:', bits, 'type:', typeof bits);
+      window.Debug.log('DEBUG canvas overlay bits:', bits, 'type:', typeof bits);
       if (bits && bits > 0) {
         rightBottom.push(`${bits} bit`);
       }
@@ -982,7 +982,7 @@ class UIManager {
     if (currentImage) {
       // Get bitsAllocated directly from dataSet as number (not from metadata string)
       const bits = currentImage.dataSet ? DicomUtils.getUint16(currentImage.dataSet, 'x00280100') : null;
-      console.log('DEBUG fullscreen overlay bits:', bits, 'type:', typeof bits);
+      window.Debug.log('DEBUG fullscreen overlay bits:', bits, 'type:', typeof bits);
       if (bits && bits > 0) {
         rightBottom.push(`${bits} bit`);
       }
