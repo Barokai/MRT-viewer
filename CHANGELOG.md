@@ -7,6 +7,11 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by scripts/release-info.js.
 -->
 
+## 3.0.1 – 2026-12-24
+
+- **Fixed:** The brightness and contrast sliders start at the values of the image, so it no longer jumps when you move them.
+- **Sliders:** Their range now fits the image.
+
 ## 3.0.0 – 2026-12-24
 
 - **Your own images:** Open or drop a folder from your CD or download. Images are read on your device and no longer have to be on the server.

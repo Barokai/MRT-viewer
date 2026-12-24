@@ -144,6 +144,35 @@ class PixelData {
     const b = intercept || 0;
     return m === 1 && b === 0 ? values : Float32Array.from(values, v => v * m + b);
   }
+
+  /**
+   * Window to show an image with: the one stored in it, or one based on its values
+   */
+  static getDefaultWindow({ windowCenter, windowWidth }, minVal, maxVal) {
+    if (Number.isFinite(windowCenter) && windowWidth > 0) {
+      return { center: windowCenter, width: windowWidth };
+    }
+    // 20% wider window for better contrast
+    return { center: (maxVal + minVal) / 2, width: (maxVal - minVal) * 1.2 };
+  }
+
+  /**
+   * Slider limits that suit the values of an image and include its default window
+   */
+  static getWindowLimits({ center, width }, minVal, maxVal) {
+    const span = Math.max(maxVal - minVal, width) || 1;
+    // Whole numbers, or finer for images with a small value range (e.g. 0 to 0.5)
+    const decimals = Math.max(0, 2 - Math.floor(Math.log10(span)));
+    const step = Number((10 ** -decimals).toFixed(decimals));
+    const down = value => Number((Math.floor(value / step) * step).toFixed(decimals));
+    const up = value => Number((Math.ceil(value / step) * step).toFixed(decimals));
+    return {
+      decimals,
+      step,
+      center: { min: down(Math.min(minVal, center)), max: up(Math.max(maxVal, center)) },
+      width: { min: step, max: up(span * 2) }
+    };
+  }
 }
 
 // Export for use
