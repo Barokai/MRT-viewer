@@ -83,3 +83,7 @@ npm run version:major   # breaking changes
 
 This also updates `js/release-info.js`, from which the app reads both. After editing only the changelog, run
 `npm run release-info`. The tests fail if the three do not match.
+
+## License
+
+[MIT](LICENSE). The bundled libraries have their own licenses, see [lib/LICENSES.md](lib/LICENSES.md).
