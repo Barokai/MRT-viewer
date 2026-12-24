@@ -1,6 +1,6 @@
 {
   "name": "mrt-viewer",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "private": true,
   "description": "Private MRI (DICOM) viewer that runs entirely in the browser",
   "scripts": {
