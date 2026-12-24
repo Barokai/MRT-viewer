@@ -27,6 +27,27 @@ function element(group, number, vr, value) {
   return Buffer.concat([header, data]);
 }
 
+test('default window: stored in the image, else from its values', () => {
+  const none = { windowCenter: null, windowWidth: null };
+  assert.deepEqual(PixelData.getDefaultWindow({ windowCenter: 0, windowWidth: 400 }, 0, 9), { center: 0, width: 400 });
+  assert.deepEqual(PixelData.getDefaultWindow(none, 0, 1000), { center: 500, width: 1200 });
+  assert.deepEqual(PixelData.getDefaultWindow({ windowCenter: 5, windowWidth: 0 }, 0, 10), { center: 5, width: 12 });
+});
+
+test('slider limits include the window and the values', () => {
+  const check = (center, width, min, max) => {
+    const limits = PixelData.getWindowLimits({ center, width }, min, max);
+    assert.ok(limits.center.min <= Math.min(center, min) && limits.center.max >= Math.max(center, max));
+    assert.ok(limits.width.min > 0 && limits.width.max >= width && limits.width.max >= max - min);
+    return limits;
+  };
+  assert.equal(check(1200, 2600, 0, 4095).step, 1);
+  assert.equal(check(-600, 1500, -1024, 3071).decimals, 0);
+  assert.equal(check(5000, 100, 0, 200).step, 1);
+  assert.equal(check(0.25, 0.6, 0, 0.5).step, 0.001);
+  check(7, 0, 7, 7);
+});
+
 // 2 columns x 1 row
 function dataSet(pixels, options = {}) {
   const o = { syntax: '1.2.840.10008.1.2.1', samples: 1, color: 'MONOCHROME2', bits: 16, stored: 16, signed: 0, ...options };

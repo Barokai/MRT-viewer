@@ -9,8 +9,7 @@ class DicomLoader {
     this.currentSeries = null;
     this.currentImages = [];
     this.currentIndex = 0;
-    this.windowCenter = 0;
-    this.windowWidth = 400;
+    this.window = null;
   }
 
   /**
@@ -295,29 +294,24 @@ class DicomLoader {
   }
 
   /**
-   * Set window level and width
+   * Set window level and width, for all images until reset
    */
-  setWindow(windowCenter, windowWidth) {
-    this.windowCenter = windowCenter;
-    this.windowWidth = windowWidth;
+  setWindow(center, width) {
+    this.window = { center, width };
   }
 
   /**
-   * Get window level and width
+   * Get the window set by the user, or null to use the one of each image
    */
   getWindow() {
-    return {
-      center: this.windowCenter,
-      width: this.windowWidth
-    };
+    return this.window;
   }
 
   /**
-   * Reset window to default
+   * Use the window of each image again
    */
   resetWindow() {
-    this.windowCenter = 0;
-    this.windowWidth = 400;
+    this.window = null;
   }
 }
 

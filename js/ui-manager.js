@@ -146,9 +146,8 @@ class UIManager {
    * Handle window level change
    */
   handleWindowLevelChange(event) {
-    const value = parseInt(event.target.value);
-    this.loader.setWindow(value, this.loader.getWindow().width);
-    this.windowLevelValue.textContent = value;
+    const value = parseFloat(event.target.value);
+    this.loader.setWindow(value, this.shownWindow.width);
     this.updateImage();
   }
 
@@ -156,9 +155,8 @@ class UIManager {
    * Handle window width change
    */
   handleWindowWidthChange(event) {
-    const value = parseInt(event.target.value);
-    this.loader.setWindow(this.loader.getWindow().center, value);
-    this.windowWidthValue.textContent = value;
+    const value = parseFloat(event.target.value);
+    this.loader.setWindow(this.shownWindow.center, value);
     this.updateImage();
   }
 
@@ -288,16 +286,28 @@ class UIManager {
    * Handle reset button
    */
   handleReset() {
-    this.resetWindowInputs();
+    this.loader.resetWindow();
     this.updateImage();
   }
 
-  resetWindowInputs() {
-    this.loader.resetWindow();
-    this.windowLevelInput.value = 0;
-    this.windowLevelValue.textContent = 0;
-    this.windowWidthInput.value = 400;
-    this.windowWidthValue.textContent = 400;
+  /**
+   * Show the window an image is drawn with on the sliders
+   */
+  updateWindowInputs(shown, limits) {
+    // Kept unrounded, so moving one slider does not change the other value
+    this.shownWindow = shown;
+
+    // With a window set by the user, only widen the range: the values must stay in it
+    const isUserWindow = this.loader.getWindow() !== null;
+    const update = (input, label, value, { min, max }) => {
+      input.step = isUserWindow ? Math.min(input.step, limits.step) : limits.step;
+      input.min = isUserWindow ? Math.min(input.min, min) : min;
+      input.max = isUserWindow ? Math.max(input.max, max) : max;
+      input.value = value;
+      label.textContent = Number(value.toFixed(limits.decimals));
+    };
+    update(this.windowLevelInput, this.windowLevelValue, shown.center, limits.center);
+    update(this.windowWidthInput, this.windowWidthValue, shown.width, limits.width);
   }
 
   /**
@@ -306,7 +316,7 @@ class UIManager {
   showStudy(series) {
     if (this.isFullscreen) this.exitFullscreen();
     document.body.classList.toggle('has-study', series.length > 0);
-    this.resetWindowInputs();
+    this.loader.resetWindow();
     this.renderSeriesThumbnails(series);
 
     if (series.length > 0) {
@@ -421,14 +431,11 @@ class UIManager {
       canvas.width = pixels.columns;
       canvas.height = pixels.rows;
 
-      // Get window settings for display
-      const windowSettings = this.loader.getWindow();
-
       // Apply windowing and render
       this.renderPixelData(ctx, pixels, dicomWindowSettings);
 
       // Update info
-      const infoText = `${pixels.columns}×${pixels.rows} | WL: ${windowSettings.center} WW: ${windowSettings.width}`;
+      const infoText = `${pixels.columns}×${pixels.rows} | WL: ${this.windowLevelValue.textContent} WW: ${this.windowWidthValue.textContent}`;
       this.imageInfo.textContent = infoText;
 
       this.showSpinner(false);
@@ -470,44 +477,17 @@ class UIManager {
     const imageData = ctx.createImageData(dims.columns, dims.rows);
     const data = imageData.data;
 
-    // Calculate data range for auto-windowing
-    const dataRange = maxVal - minVal;
+    // The user's window if set, otherwise the one of the image
+    const defaultWindow = PixelData.getDefaultWindow(dicomWindowSettings, minVal, maxVal);
+    const shownWindow = this.loader.getWindow() || defaultWindow;
+    this.updateWindowInputs(shownWindow, PixelData.getWindowLimits(defaultWindow, minVal, maxVal));
 
-    // Get current UI window settings
-    const currentWindow = this.loader.getWindow();
-
-    // Determine which window settings to use:
-    // 1. If user hasn't adjusted sliders (still at defaults), use DICOM settings if available
-    // 2. Otherwise use user's slider settings
-    // 3. Fall back to auto-windowing
-    const isDefaultSettings = (currentWindow.center === 0 || currentWindow.center === undefined) &&
-      (currentWindow.width === 400 || currentWindow.width === undefined);
-
-    let wl, ww;
-    if (isDefaultSettings) {
-      // User hasn't changed sliders - use DICOM settings or auto-window
-      if (Number.isFinite(dicomWindowSettings.windowCenter) && dicomWindowSettings.windowWidth > 0) {
-        wl = dicomWindowSettings.windowCenter;
-        ww = dicomWindowSettings.windowWidth;
-        window.Debug.log('Using DICOM window settings');
-      } else {
-        // Auto-window based on actual data range
-        wl = (maxVal + minVal) / 2;
-        ww = dataRange * 1.2; // 20% wider window for better contrast
-        window.Debug.log('Using auto-windowing based on data range');
-      }
-    } else {
-      // Use user's slider settings
-      wl = currentWindow.center;
-      ww = currentWindow.width;
-      window.Debug.log('Using user slider settings');
-    }
-
+    const { center: wl, width: ww } = shownWindow;
     const min = wl - ww / 2;
     const max = wl + ww / 2;
     const range = max - min || 1; // Prevent division by zero
 
-    window.Debug.log('Window settings:', { wl, ww, min, max, autoWindowing: isDefaultSettings });
+    window.Debug.log('Window settings:', { wl, ww, min, max });
 
     // Map pixel values to display (preserve RGB color overlays when present)
     const totalPixels = dims.rows * dims.columns;
