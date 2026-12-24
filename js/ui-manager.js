@@ -33,11 +33,6 @@ class UIManager {
     this.fullscreenCounter = document.getElementById('fullscreenCounter');
     this.fullscreenSeriesInfo = document.getElementById('fullscreenSeriesInfo');
 
-    // Info modal elements
-    this.infoLink = document.getElementById('infoLink');
-    this.infoModal = document.getElementById('infoModal');
-    this.closeModal = document.getElementById('closeModal');
-
     // Overlay toggle
     this.overlayToggle = document.getElementById('overlayToggle');
     this.fullscreenOverlayToggle = document.getElementById('fullscreenOverlayToggle');
@@ -83,18 +78,6 @@ class UIManager {
     this.fullscreenNextBtn.addEventListener('click', () => {
       if (this.loader.nextImage()) {
         this.updateFullscreenDisplay();
-      }
-    });
-
-    // Info modal
-    this.infoLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      this.openInfoModal();
-    });
-    this.closeModal.addEventListener('click', () => this.closeInfoModal());
-    this.infoModal.addEventListener('click', (e) => {
-      if (e.target === this.infoModal) {
-        this.closeInfoModal();
       }
     });
 
@@ -183,6 +166,9 @@ class UIManager {
    * Handle keyboard input
    */
   handleKeyboard(event) {
+    // Keys belong to the dialog while one is open
+    if (Dialogs.isOpen()) return;
+
     switch (event.key) {
       case 'ArrowUp':
         event.preventDefault();
@@ -302,12 +288,42 @@ class UIManager {
    * Handle reset button
    */
   handleReset() {
+    this.resetWindowInputs();
+    this.updateImage();
+  }
+
+  resetWindowInputs() {
     this.loader.resetWindow();
     this.windowLevelInput.value = 0;
     this.windowLevelValue.textContent = 0;
     this.windowWidthInput.value = 400;
     this.windowWidthValue.textContent = 400;
-    this.updateImage();
+  }
+
+  /**
+   * Show the given series, or the start screen if there are none
+   */
+  showStudy(series) {
+    if (this.isFullscreen) this.exitFullscreen();
+    document.body.classList.toggle('has-study', series.length > 0);
+    this.resetWindowInputs();
+    this.renderSeriesThumbnails(series);
+
+    if (series.length > 0) {
+      this.selectSeries(series[0].name);
+    } else {
+      this.updateDisplay();
+      this.fullscreenCanvas.width = 0;
+      this.fullscreenOverlayLayer.innerHTML = '';
+      this.fullscreenSeriesInfo.textContent = '';
+    }
+  }
+
+  /**
+   * Show loading progress (empty string to clear)
+   */
+  showProgress(message) {
+    document.getElementById('loadProgress').textContent = message;
   }
 
   /**
@@ -325,13 +341,19 @@ class UIManager {
       label.className = 'series-item-label';
 
       const titleDiv = document.createElement('div');
-      titleDiv.textContent = `Series ${s.name}`;
+      titleDiv.textContent = s.label;
+      item.title = s.description;
 
       const countDiv = document.createElement('div');
       countDiv.className = 'series-item-count';
       countDiv.textContent = `${s.images.length} images`;
 
+      const descriptionDiv = document.createElement('div');
+      descriptionDiv.className = 'series-item-count series-item-description';
+      descriptionDiv.textContent = s.description;
+
       label.appendChild(titleDiv);
+      label.appendChild(descriptionDiv);
       label.appendChild(countDiv);
       item.appendChild(label);
 
@@ -347,9 +369,8 @@ class UIManager {
   async selectSeries(seriesName) {
     // Update active state
     document.querySelectorAll('.series-item').forEach(item => {
-      item.classList.remove('active');
+      item.classList.toggle('active', item.dataset.series === seriesName);
     });
-    document.querySelector(`[data-series="${seriesName}"]`).classList.add('active');
 
     // Load series
     if (this.loader.selectSeries(seriesName)) {
@@ -391,334 +412,50 @@ class UIManager {
    */
   renderDicomImage(canvas, imageObj) {
     const ctx = canvas.getContext('2d');
-    const { dataSet, arrayBuffer } = imageObj;
+    const { dataSet, frameIndex } = imageObj;
 
     try {
-      // Attach the underlying ArrayBuffer from the Uint8Array to dataSet
-      // fetchDicomFile returns Uint8Array, we need .buffer for typed array creation
-      dataSet.arrayBuffer = arrayBuffer.buffer || arrayBuffer;
-
-      // Get DICOM-specified window settings
       const dicomWindowSettings = DicomUtils.getWindowSettings(dataSet);
-      window.Debug.log('DICOM window settings:', dicomWindowSettings);
+      const pixels = PixelData.decode(dataSet, frameIndex);
 
-      // Extract pixel data first
-      let dims = DicomUtils.getImageDimensions(dataSet);
-      const pixelData = this.extractPixelData(dataSet, dims);
-
-      if (!pixelData || pixelData.length === 0) {
-        throw new Error('No pixel data found');
-      }
-
-      // If dimensions seem wrong, calculate from pixel data
-      const actualPixels = pixelData.length;
-      if (isNaN(dims.rows) || isNaN(dims.columns) || dims.rows < 64 || dims.columns < 64) {
-        // Try common medical image sizes
-        const possibleDims = [256, 512, 1024];
-        let found = false;
-
-        for (const dim of possibleDims) {
-          if (actualPixels === dim * dim) {
-            dims = { rows: dim, columns: dim };
-            found = true;
-            window.Debug.log('Calculated dimensions from pixel data:', dims);
-            break;
-          }
-        }
-
-        if (!found) {
-          // Default to square root approximation
-          const approxDim = Math.floor(Math.sqrt(actualPixels));
-          dims = { rows: approxDim, columns: approxDim };
-          window.Debug.log('Using square root approximation for dimensions:', dims);
-        }
-      }
-
-      // Validate final dimensions
-      if (dims.rows < 64 || dims.columns < 64 || dims.rows > 4096 || dims.columns > 4096) {
-        throw new Error(`Invalid dimensions: ${dims.rows} x ${dims.columns}`);
-      }
-
-      // Set canvas size
-      canvas.width = dims.columns;
-      canvas.height = dims.rows;
+      canvas.width = pixels.columns;
+      canvas.height = pixels.rows;
 
       // Get window settings for display
       const windowSettings = this.loader.getWindow();
 
       // Apply windowing and render
-      this.renderPixelData(ctx, pixelData, dims, windowSettings, dicomWindowSettings);
+      this.renderPixelData(ctx, pixels, dicomWindowSettings);
 
       // Update info
-      const meta = imageObj.metadata;
-      const infoText = `${dims.columns}×${dims.rows} | WL: ${windowSettings.center} WW: ${windowSettings.width}`;
+      const infoText = `${pixels.columns}×${pixels.rows} | WL: ${windowSettings.center} WW: ${windowSettings.width}`;
       this.imageInfo.textContent = infoText;
 
       this.showSpinner(false);
     } catch (error) {
       window.Debug.error('Error rendering image:', error);
       const ctx = canvas.getContext('2d');
+      // Fixed size, so the message is readable and no previous image remains
+      canvas.width = 512;
+      canvas.height = 512;
       ctx.fillStyle = '#1a1a1a';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = '#888';
       ctx.font = '12px Arial';
       ctx.textAlign = 'center';
-      ctx.fillText('Error rendering image', canvas.width / 2, canvas.height / 2);
+      ctx.fillText('Cannot display this image', canvas.width / 2, canvas.height / 2 - 10);
+      ctx.fillText(error.message, canvas.width / 2, canvas.height / 2 + 10);
+      this.imageInfo.textContent = '';
       this.showSpinner(false);
-    }
-  }
-
-  /**
-   * Extract pixel data from DICOM dataset
-   */
-  extractPixelData(dataSet, dims) {
-    try {
-      if (!dataSet || !dataSet.elements) {
-        window.Debug.warn('Invalid dataset structure');
-        return null;
-      }
-
-      const pixelDataElement = dataSet.elements['x7fe00010'];
-
-      if (!pixelDataElement) {
-        window.Debug.warn('No pixel data element found');
-
-        // Log diagnostic info about the DICOM object
-        const sopClassUID = DicomUtils.getString(dataSet, 'x00080016');
-        const modality = DicomUtils.getString(dataSet, 'x00080060');
-        const imageType = DicomUtils.getString(dataSet, 'x00080008');
-
-        window.Debug.log('DICOM Object Info:', {
-          sopClassUID,
-          modality,
-          imageType,
-          availableElements: Object.keys(dataSet.elements).length
-        });
-
-        // Log some common image-related tags to see what's available
-        const tags = ['x00280010', 'x00280011', 'x00280100', 'x7fe00010', 'x7fe01010'];
-        window.Debug.log('Image-related tags:', tags.map(tag => ({
-          tag,
-          present: !!dataSet.elements[tag]
-        })));
-
-        return null;
-      }
-
-      window.Debug.log('Pixel data element found:', {
-        dataOffset: pixelDataElement.dataOffset,
-        length: pixelDataElement.length,
-        vr: pixelDataElement.vr
-      });
-
-      const dataOffset = pixelDataElement.dataOffset;
-      const dataLength = pixelDataElement.length;
-
-      if (dataOffset === undefined || dataLength === 0) {
-        window.Debug.warn('Invalid pixel data offset or length', { dataOffset, dataLength });
-        return null;
-      }
-
-      // Check if compressed
-      const transferSyntax = DicomUtils.getString(dataSet, 'x00020010');
-      const compressionInfo = DicomUtils.getCompressionInfo(transferSyntax);
-
-      window.Debug.log('Transfer syntax:', transferSyntax, 'Compressed:', compressionInfo.isCompressed);
-
-      // Use the buffer from dicom-parser's byteArray
-      const buffer = dataSet.byteArray ? dataSet.byteArray.buffer : (dataSet.arrayBuffer || null);
-
-      window.Debug.log('ArrayBuffer info:', {
-        arrayBufferByteLength: buffer ? buffer.byteLength : 'no buffer',
-        offsetValid: buffer && (dataOffset + dataLength <= buffer.byteLength)
-      });
-
-      if (!buffer) {
-        window.Debug.warn('No buffer available in dataSet');
-        return null;
-      }
-
-      let pixelData = null;
-
-      // Handle compressed pixel data
-      if (compressionInfo.isCompressed) {
-        window.Debug.log('Attempting to decompress JPEG Lossless data...');
-
-        try {
-          // DICOM encapsulated pixel data has fragments with item tags
-          // Format: (FFFE,E000) offset table with length 0, then (FFFE,E000) items with JPEG data
-          const view = new DataView(buffer, dataOffset, dataLength);
-          let offset = 0;
-          let fragments = [];
-
-          window.Debug.log('Parsing encapsulated pixel data...');
-
-          // Parse encapsulated format
-          while (offset < dataLength - 8) {
-            const tag = view.getUint16(offset, true);
-            const group = view.getUint16(offset + 2, true);
-            offset += 4;
-
-            window.Debug.log(`Offset ${offset - 4}: tag=0x${tag.toString(16).padStart(4, '0')}, group=0x${group.toString(16).padStart(4, '0')}`);
-
-            // Look for Item tags (0xFFFE, 0xE000) or Sequence Delimiter (0xFFFE, 0xE0DD)
-            if (tag === 0xFFFE && group === 0xE000) {
-              // Item tag - read length
-              const length = view.getUint32(offset, true);
-              offset += 4;
-
-              window.Debug.log(`  Item length: ${length} bytes`);
-
-              if (length === 0) {
-                // This is the offset table (first item) - skip it
-                window.Debug.log('  Skipping offset table');
-                continue;
-              }
-
-              if (length > 0 && length < dataLength && offset + length <= dataLength) {
-                // Extract this fragment
-                const fragment = new Uint8Array(buffer, dataOffset + offset, length);
-
-                // Check if this looks like JPEG (starts with 0xFF)
-                if (fragment[0] === 0xFF) {
-                  fragments.push(fragment);
-                  window.Debug.log(`  Found JPEG fragment ${fragments.length}:`, length, 'bytes');
-                }
-
-                offset += length;
-              } else {
-                window.Debug.log('  Invalid length, stopping');
-                break;
-              }
-            } else if (tag === 0xFFFE && group === 0xE0DD) {
-              // Sequence delimiter - end of fragments
-              window.Debug.log('  Sequence delimiter found');
-              break;
-            } else {
-              window.Debug.log('  Unknown tag, stopping parse');
-              break;
-            }
-          }
-
-          if (fragments.length === 0) {
-            window.Debug.warn('No valid JPEG fragments found in encapsulated data');
-            // Don't fallback - this data is definitely encapsulated but invalid
-          } else {
-            window.Debug.log(`Found ${fragments.length} JPEG fragment(s)`);
-          }
-
-          if (fragments.length > 0) {
-            // Use the first fragment (single-frame images have one fragment)
-            const jpegData = fragments[0];
-            window.Debug.log('Decoding JPEG data:', jpegData.length, 'bytes');
-            window.Debug.log('First bytes:', Array.from(jpegData.slice(0, 10)).map(b => '0x' + b.toString(16).padStart(2, '0')).join(' '));
-
-            // Check if decoder is available
-            if (typeof window.Decoder !== 'undefined') {
-              const decoder = new window.Decoder();
-              const decompressed = decoder.decode(jpegData.buffer, jpegData.byteOffset, jpegData.byteLength);
-
-              if (decompressed && decompressed.buffer) {
-                window.Debug.log('Successfully decompressed:', decompressed.length, 'values');
-
-                // Check if this is RGB data (samples per pixel = 3)
-                const samplesPerPixel = DicomUtils.getUint16(dataSet, 'x00280002') || 1;
-                const bitsAllocated = DicomUtils.getUint16(dataSet, 'x00280100') || 16;
-
-                window.Debug.log('Samples per pixel:', samplesPerPixel, 'Bits allocated:', bitsAllocated);
-
-                // Convert to appropriate array type
-                if (bitsAllocated === 16) {
-                  pixelData = new Uint16Array(decompressed.buffer);
-                } else {
-                  pixelData = new Uint8Array(decompressed.buffer);
-                }
-
-                window.Debug.log('Decompressed pixel data:', pixelData.length, 'values');
-
-                // For RGB images, adjust dimensions (actual pixels = values / 3)
-                if (samplesPerPixel === 3) {
-                  window.Debug.log('RGB image detected, values will be divided by 3 for pixel count');
-                }
-
-                return pixelData;
-              }
-            } else {
-              window.Debug.error('JPEG Lossless Decoder not loaded - check if library loaded correctly');
-              window.Debug.log('Available on window:', Object.keys(window).filter(k => k.includes('Decoder') || k.includes('jpeg') || k.includes('lossless')));
-            }
-          }
-        } catch (e) {
-          window.Debug.error('Decompression failed:', e);
-          window.Debug.error('Error stack:', e.stack);
-        }
-      }
-
-      // Try uncompressed Uint16Array (16-bit pixel data)
-      try {
-        const uint16Length = dataLength / 2;
-        window.Debug.log('Attempting Uint16Array with length:', uint16Length);
-        pixelData = new Uint16Array(buffer, dataOffset, uint16Length);
-
-        window.Debug.log('Uint16Array created, length:', pixelData.length);
-        if (pixelData && pixelData.length > 0) {
-          window.Debug.log('Extracted Uint16 pixel data:', pixelData.length, 'pixels');
-          return pixelData;
-        }
-      } catch (e) {
-        window.Debug.warn('Uint16 extraction error:', e.message);
-      }
-
-      // Try Uint8Array (8-bit pixel data)
-      try {
-        window.Debug.log('Attempting Uint8Array with length:', dataLength);
-        pixelData = new Uint8Array(buffer, dataOffset, dataLength);
-
-        window.Debug.log('Uint8Array created, length:', pixelData.length);
-        if (pixelData && pixelData.length > 0) {
-          window.Debug.log('Extracted Uint8 pixel data:', pixelData.length, 'pixels');
-          return pixelData;
-        }
-      } catch (e) {
-        window.Debug.warn('Uint8 extraction error:', e.message);
-      }
-
-      window.Debug.warn('Could not extract pixel data');
-      return null;
-    } catch (error) {
-      window.Debug.warn('Error extracting pixel data:', error);
-      return null;
     }
   }
 
   /**
    * Render pixel data to canvas with windowing
    */
-  renderPixelData(ctx, pixelData, dims, windowSettings, dicomWindowSettings = {}) {
-    // Check if this is RGB data (3 values per pixel)
-    const expectedPixels = dims.rows * dims.columns;
-    const actualValues = pixelData.length;
-    const isRGB = actualValues === expectedPixels * 3;
-    const actualPixels = isRGB ? actualValues / 3 : actualValues;
-
-    window.Debug.log('Rendering:', {
-      expectedPixels,
-      actualValues,
-      actualPixels,
-      dims,
-      isRGB,
-      mismatch: expectedPixels !== actualPixels
-    });
-
-    // If we don't have enough pixels, recalculate dimensions from actual data
-    if (actualPixels !== expectedPixels) {
-      const side = Math.floor(Math.sqrt(actualPixels));
-      if (side * side === actualPixels || Math.abs(side * side - actualPixels) < side) {
-        window.Debug.log(`Recalculating dimensions from pixel count: ${side}×${side}`);
-        dims.rows = side;
-        dims.columns = side;
-      }
-    }
+  renderPixelData(ctx, pixels, dicomWindowSettings) {
+    const { values: pixelData, isRGB, inverted } = pixels;
+    const dims = { rows: pixels.rows, columns: pixels.columns };
 
     // Calculate min/max from actual data for auto-windowing
     let minVal = Infinity;
@@ -749,7 +486,7 @@ class UIManager {
     let wl, ww;
     if (isDefaultSettings) {
       // User hasn't changed sliders - use DICOM settings or auto-window
-      if (dicomWindowSettings.windowCenter !== null && dicomWindowSettings.windowWidth !== null) {
+      if (Number.isFinite(dicomWindowSettings.windowCenter) && dicomWindowSettings.windowWidth > 0) {
         wl = dicomWindowSettings.windowCenter;
         ww = dicomWindowSettings.windowWidth;
         window.Debug.log('Using DICOM window settings');
@@ -808,6 +545,9 @@ class UIManager {
           normalized = Math.floor(((value - min) / range) * 255);
         }
 
+        // MONOCHROME1: low values are bright
+        if (inverted) normalized = 255 - normalized;
+
         // Set RGBA (same value for R, G, B for grayscale)
         data[baseIndex] = normalized;     // R
         data[baseIndex + 1] = normalized; // G
@@ -818,8 +558,8 @@ class UIManager {
 
     ctx.putImageData(imageData, 0, 0);
 
-    // Render overlay if enabled
-    if (this.showOverlay) {
+    // Render overlay if enabled (fullscreen uses a separate HTML layer)
+    if (this.showOverlay && !this.isFullscreen) {
       const patientInfo = this.loader.getPatientInfo();
       if (patientInfo) {
         this.renderOverlay(this.canvas, patientInfo);
@@ -998,10 +738,10 @@ class UIManager {
 
     // Build HTML
     const html = `
-      <div class="overlay-corner overlay-top-left">${leftTop.join('<br>')}</div>
-      <div class="overlay-corner overlay-bottom-left">${leftBottom.join('<br>')}</div>
-      <div class="overlay-corner overlay-top-right">${rightTop.join('<br>')}</div>
-      <div class="overlay-corner overlay-bottom-right">${rightBottom.join('<br>')}</div>
+      <div class="overlay-corner overlay-top-left">${leftTop.map(DicomUtils.escapeHtml).join('<br>')}</div>
+      <div class="overlay-corner overlay-bottom-left">${leftBottom.map(DicomUtils.escapeHtml).join('<br>')}</div>
+      <div class="overlay-corner overlay-top-right">${rightTop.map(DicomUtils.escapeHtml).join('<br>')}</div>
+      <div class="overlay-corner overlay-bottom-right">${rightBottom.map(DicomUtils.escapeHtml).join('<br>')}</div>
     `;
 
     this.fullscreenOverlayLayer.innerHTML = html;
@@ -1032,11 +772,11 @@ class UIManager {
     if (studyDate) demographicInfo.push(studyDate);
 
     const headerHtml = `
-      <strong>${patientName}</strong> 
+      <strong>${DicomUtils.escapeHtml(patientName)}</strong>
       <span class="separator">|</span> 
-      ID: ${patientID}
+      ID: ${DicomUtils.escapeHtml(patientID)}
       ${demographicInfo.length > 0 ? '<span class="separator">|</span>' : ''}
-      ${demographicInfo.join(' • ')}
+      ${demographicInfo.map(DicomUtils.escapeHtml).join(' • ')}
     `;
     document.getElementById('headerPatientInfo').innerHTML = headerHtml;
 
@@ -1055,7 +795,7 @@ class UIManager {
         html += `
           <div class="patient-detail-item">
             <span class="patient-detail-label">${field.label}</span>
-            <span class="patient-detail-value">${value}</span>
+            <span class="patient-detail-value">${DicomUtils.escapeHtml(value)}</span>
           </div>
         `;
       }
@@ -1074,7 +814,8 @@ class UIManager {
   updateImageCounter() {
     const current = this.loader.getCurrentIndex() + 1;
     const total = this.loader.getTotalImages();
-    this.imageCounter.textContent = `Image ${current} of ${total}`;
+    this.imageCounter.textContent = total > 0 ? `Image ${current} of ${total}` : 'No image loaded';
+    if (total === 0) this.imageInfo.textContent = '';
   }
 
   /**
@@ -1096,7 +837,7 @@ class UIManager {
     const total = this.loader.getTotalImages();
 
     this.prevBtn.disabled = current === 0;
-    this.nextBtn.disabled = current === total - 1;
+    this.nextBtn.disabled = current >= total - 1;
   }
 
   /**
@@ -1127,7 +868,7 @@ class UIManager {
 
     alert.innerHTML = `
             <div style="margin-bottom: 8px; font-weight: 600;">Error</div>
-            <div>${message}</div>
+            <div>${DicomUtils.escapeHtml(message)}</div>
         `;
 
     document.body.appendChild(alert);
@@ -1208,7 +949,7 @@ class UIManager {
     this.fullscreenCounter.textContent = `Image ${currentIndex + 1} of ${totalImages}`;
 
     // Update series info
-    this.fullscreenSeriesInfo.textContent = currentSeries?.description || `Series ${currentSeries?.name || ''}`;
+    this.fullscreenSeriesInfo.textContent = currentSeries?.description || '';
 
     // Render image
     await this.renderDicomImage(this.fullscreenCanvas, imageData);
@@ -1393,20 +1134,6 @@ class UIManager {
     } else {
       this.fullscreenCanvas.classList.remove('zoomed');
     }
-  }
-
-  /**
-   * Open info modal
-   */
-  openInfoModal() {
-    this.infoModal.style.display = 'flex';
-  }
-
-  /**
-   * Close info modal
-   */
-  closeInfoModal() {
-    this.infoModal.style.display = 'none';
   }
 }
 

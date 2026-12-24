@@ -62,43 +62,20 @@ class DicomLoader {
   }
 
   /**
-   * Load a single DICOM image from URL
+   * Parse one local file. Returns one image object per frame, or an empty
+   * array if the file is not a DICOM image (viewer software, reports, DICOMDIR).
    */
-  async loadDicomImage(imageUrl) {
-    try {
-      const canvas = document.getElementById('dicomCanvas');
+  async readFile(file) {
+    // Only look at the header first, media folders often contain large other files
+    const header = await file.slice(0, 132).arrayBuffer();
+    if (!DicomUtils.isDicomFile(header)) return [];
 
-      // Fetch the DICOM file
-      const arrayBuffer = await DicomUtils.fetchDicomFile(imageUrl);
+    const dataSet = DicomUtils.parseDicom(new Uint8Array(await file.arrayBuffer()));
+    if (!this.isImageObject(dataSet)) return [];
 
-      // Validate it's DICOM
-      if (!DicomUtils.isDicomFile(arrayBuffer)) {
-        throw new Error('File is not a valid DICOM file');
-      }
-
-      // Parse DICOM data
-      const dataSet = DicomUtils.parseDicom(arrayBuffer);
-
-      // Check if it's a displayable image
-      if (!this.isImageObject(dataSet)) {
-        const modality = DicomUtils.getString(dataSet, 'x00080060');
-        const sopClass = DicomUtils.getString(dataSet, 'x00080016');
-        throw new Error(`Not a displayable image (Modality: ${modality}, SOP Class: ${sopClass})`);
-      }
-
-      // Create image object for rendering
-      const imageObject = {
-        url: imageUrl,
-        arrayBuffer: arrayBuffer,
-        dataSet: dataSet,
-        metadata: this.extractMetadata(dataSet)
-      };
-
-      return imageObject;
-    } catch (error) {
-      window.Debug.error('Error loading DICOM image:', error);
-      throw error;
-    }
+    const metadata = this.extractMetadata(dataSet);
+    const frameCount = PixelData.getFrameCount(dataSet);
+    return Array.from({ length: frameCount }, (_, frameIndex) => ({ dataSet, metadata, frameIndex }));
   }
 
   /**
@@ -178,56 +155,54 @@ class DicomLoader {
   }
 
   /**
-   * Load a series of DICOM images
+   * Read local files, group the images by series and replace the current study.
+   * The current study is kept if no image is found.
    */
-  async loadSeries(seriesName, imageFiles, basePath = 'SERIES/') {
-    try {
-      const seriesPath = `${basePath}${seriesName}/`;
-      const images = [];
-      let patientInfo = null;
+  async loadFiles(files, onProgress = () => { }) {
+    const groups = new Map();
+    let failed = 0;
 
-      window.Debug.log(`Loading series ${seriesName}...`);
-
-      for (let i = 0; i < imageFiles.length; i++) {
-        const fileName = imageFiles[i];
-        const filePath = seriesPath + fileName;
-
-        try {
-          const imageObj = await this.loadDicomImage(filePath);
-          images.push(imageObj);
-
-          // Store patient info from first image
-          if (!patientInfo) {
-            patientInfo = imageObj.metadata;
-          }
-        } catch (error) {
-          // Silently skip non-image DICOM objects (SR, PR, etc.)
-          if (error.message.includes('Not a displayable image')) {
-            window.Debug.log(`Skipping non-image DICOM object: ${fileName}`);
-          } else {
-            window.Debug.warn(`Failed to load ${filePath}:`, error);
-          }
-          // Continue loading other images
+    for (let i = 0; i < files.length; i++) {
+      onProgress(i + 1, files.length);
+      try {
+        for (const image of await this.readFile(files[i])) {
+          const uid = image.metadata.seriesInstanceUID || 'unknown';
+          if (!groups.has(uid)) groups.set(uid, []);
+          groups.get(uid).push(image);
         }
+      } catch (error) {
+        failed++;
+        window.Debug.warn('Failed to read a DICOM file:', error);
       }
-
-      if (images.length === 0) {
-        throw new Error(`No valid DICOM images found in series ${seriesName}`);
-      }
-
-      this.series.set(seriesName, {
-        name: seriesName,
-        images: images,
-        patientInfo: patientInfo,
-        description: patientInfo?.seriesDescription || `Series ${seriesName}`
-      });
-
-      window.Debug.log(`Successfully loaded ${images.length} images for series ${seriesName}`);
-      return this.series.get(seriesName);
-    } catch (error) {
-      window.Debug.error(`Error loading series ${seriesName}:`, error);
-      throw error;
     }
+
+    if (groups.size === 0) return { series: [], failed };
+
+    const number = (value) => parseInt(value, 10) || 0;
+    const series = Array.from(groups, ([uid, images]) => {
+      // Array.sort is stable, so frames of one file stay in order
+      images.sort((a, b) => number(a.metadata.instanceNumber) - number(b.metadata.instanceNumber));
+      const info = images[0].metadata;
+      const label = `Series ${info.seriesNumber || '?'}`;
+      return { name: uid, label, images, description: info.seriesDescription || label };
+    });
+    series.sort((a, b) =>
+      number(a.images[0].metadata.seriesNumber) - number(b.images[0].metadata.seriesNumber));
+
+    this.clear();
+    series.forEach(s => this.series.set(s.name, s));
+    return { series, failed };
+  }
+
+  /**
+   * Forget all loaded data
+   */
+  clear() {
+    this.series.clear();
+    this.currentSeries = null;
+    this.currentImages = [];
+    this.currentIndex = 0;
+    this.resetWindow();
   }
 
   /**
@@ -313,13 +288,10 @@ class DicomLoader {
   }
 
   /**
-   * Get patient information from current series
+   * Get patient, series and slice information of the current image
    */
   getPatientInfo() {
-    if (this.currentSeries) {
-      return this.currentSeries.patientInfo;
-    }
-    return null;
+    return this.getCurrentImage()?.metadata || null;
   }
 
   /**

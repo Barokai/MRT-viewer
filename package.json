@@ -1,0 +1,15 @@
+{
+  "name": "mrt-viewer",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Private MRI (DICOM) viewer that runs entirely in the browser",
+  "scripts": {
+    "start": "npx http-server -a 127.0.0.1 -c-1",
+    "test": "node --test tests/*.test.js",
+    "release-info": "node scripts/release-info.js",
+    "version": "node scripts/release-info.js",
+    "version:patch": "npm version patch --no-git-tag-version",
+    "version:minor": "npm version minor --no-git-tag-version",
+    "version:major": "npm version major --no-git-tag-version"
+  }
+}

@@ -8,6 +8,8 @@ dist/
 build/
 *.min.js
 *.min.css
+# Third-party libraries are part of the deployed site
+!lib/*.min.js
 
 # OS files
 .DS_Store
@@ -26,11 +28,16 @@ Thumbs.db
 npm-debug.log*
 yarn-error.log*
 
-# Medical imaging data (usually large)
-# Uncomment if DICOM files should not be versioned
+# Medical imaging data: never commit
+/local/
+Source/
 SERIES/
+DICOMDIR
+*.dcm
+*.ima
 
 # Environment
 .env
 .env.local
 .htaccess
+.htpasswd

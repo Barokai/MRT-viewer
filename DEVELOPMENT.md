@@ -2,7 +2,7 @@
 
 This document contains best practices, lessons learned, and guidelines for developing and maintaining the MRT DICOM Viewer.
 
-> **Note**: This document is paired with `.github/copilot-instructions.md` (focused Copilot guidelines). When updating project guidelines, keep both files in sync - significant changes should be reflected in both documents.
+> **Note**: The rules are in [AGENTS.md](AGENTS.md). This document explains them with examples.
 
 ## Documentation Rules
 
@@ -35,19 +35,12 @@ The viewer includes a comprehensive debug logging system that keeps production c
 http://localhost/viewer/?debug=true
 ```
 
-**Option 2: LocalStorage (persistent)**
+**Option 2: Console (until the page is reloaded)**
 
 ```javascript
-// In browser console
-Debug.enable()   // Enable debug mode
-Debug.disable()  // Disable debug mode
-Debug.toggle()   // Toggle debug mode
-```
-
-**Option 3: Direct localStorage**
-
-```javascript
-localStorage.setItem('debugMode', 'true')
+Debug.enable()
+Debug.disable()
+Debug.toggle()
 ```
 
 ### Debug Logger API
@@ -303,31 +296,10 @@ When adding a new feature:
 - [ ] Update Changelog with version bump
 - [ ] Add any new DICOM tags to reference tables
 
-### About & Licenses Modal Updates
+### About Dialog Updates
 
-Located in `index.html` within the `#infoModal` div:
-
-```html
-<div class="library-info">
-  <h4>Library Name vX.X.X</h4>
-  <p><strong>License:</strong> MIT License</p>
-  <p><strong>Purpose:</strong> Brief description</p>
-  <p><a href="https://github.com/..." target="_blank" rel="noopener">GitHub URL</a></p>
-</div>
-```
-
-**Update when**:
-
-- Adding new third-party library
-- Updating library version
-- Changing library licenses
-- Adding usage instructions
-
-**Keep it**:
-
-- Concise (1-2 sentences per library)
-- Up-to-date with actual versions in `lib/` folder
-- Legally accurate (verify licenses)
+Update the About dialog in `index.html` when a library is added or updated, or when data is processed differently. Add the
+license text to `lib/LICENSES.md`.
 
 ## Development Best Practices
 
@@ -453,23 +425,7 @@ Follow this workflow:
 
 ### Files to Update When Versioning
 
-When bumping version, update:
-
-```html
-<!-- index.html (footer) -->
-<footer class="footer">
-  <p>MRT DICOM Viewer v2.0 | Navigate images: ...</p>
-</footer>
-```
-
-```markdown
-<!-- README.md (changelog section) -->
-### Version 2.0.1 (Current Release)
-
-- **New**: Debug logging system with enable/disable/toggle
-- **Fixed**: Variable shadowing bug blocking global window access
-- **Improved**: Clean production console with controlled debug output
-```
+See "Versions and changelog" in [AGENTS.md](AGENTS.md).
 
 ### Git Commit Message Format
 
@@ -519,10 +475,10 @@ Version: 2.0.1
 ```
 
 ```
-docs: add development guidelines and Copilot instructions
+docs: add development guidelines and agent instructions
 
 - Create DEVELOPMENT.md with best practices
-- Create .github/copilot-instructions.md
+- Create AGENTS.md
 - Update README.md with new features
 ```
 
@@ -701,8 +657,8 @@ When contributing code:
 1. Follow the code philosophy outlined above
 2. Update README.md for user-facing changes
 3. Update this DEVELOPMENT.md for technical insights
-4. **Update `.github/copilot-instructions.md` if adding critical patterns or common pitfalls**
-5. **Keep DEVELOPMENT.md and copilot-instructions.md in sync** - significant guideline changes should be reflected in both
+4. **Update [AGENTS.md](AGENTS.md) when conventions or critical patterns change**
+5. Run `node --test tests/*.test.js`
 6. Test on multiple browsers and devices
 7. Verify DICOM tag handling with real medical images
 8. Document any lessons learned or gotchas

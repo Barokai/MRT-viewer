@@ -4,21 +4,15 @@
  * 
  * Debug mode can be enabled via:
  * - Query string: ?debug=true
- * - LocalStorage: localStorage.setItem('debugMode', 'true')
  * - Console: Debug.enable() or Debug.disable()
+ *
+ * The setting is not persisted: this app never writes to browser storage.
  */
 
 class Debug {
   constructor() {
-    // Check for query string parameter on load
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.has('debug')) {
-      this.enabled = urlParams.get('debug') !== 'false';
-      localStorage.setItem('debugMode', this.enabled.toString());
-    } else {
-      // Check localStorage
-      this.enabled = localStorage.getItem('debugMode') === 'true';
-    }
+    const debug = new URLSearchParams(window.location.search).get('debug');
+    this.enabled = debug !== null && debug !== 'false';
 
     // Log initial state
     if (this.enabled) {
@@ -27,20 +21,18 @@ class Debug {
   }
 
   /**
-   * Enable debug mode (saves to localStorage)
+   * Enable debug mode
    */
   enable() {
     this.enabled = true;
-    localStorage.setItem('debugMode', 'true');
     console.log('%c🐛 Debug mode enabled', 'color: #00ff00; font-weight: bold');
   }
 
   /**
-   * Disable debug mode (saves to localStorage)
+   * Disable debug mode
    */
   disable() {
     this.enabled = false;
-    localStorage.setItem('debugMode', 'false');
     console.log('%c🐛 Debug mode disabled', 'color: #ff9900; font-weight: bold');
   }
 

@@ -111,9 +111,9 @@ if [ $FAIL_COUNT -eq 0 ]; then
     echo "✨ All libraries downloaded successfully!"
     echo ""
     echo "Next steps:"
-    echo "1. Copy Source/SERIES to web/SERIES (or create symlink)"
-    echo "2. Open web/index.html in your browser"
-    echo "3. Or run: python -m http.server 8000"
+    echo "1. Start a static server: npx http-server"
+    echo "2. Open http://localhost:8080 in your browser"
+    echo "3. Open a folder with DICOM files"
     echo ""
 else
     echo "⚠️  Some downloads failed. Please:"

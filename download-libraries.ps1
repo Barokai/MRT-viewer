@@ -112,9 +112,9 @@ if ($failCount -eq 0) {
     Write-Host "✨ All libraries downloaded successfully!" -ForegroundColor Green
     Write-Host ""
     Write-Host "Next steps:" -ForegroundColor Yellow
-    Write-Host "1. Copy Source/SERIES to web/SERIES (or create symlink)" -ForegroundColor White
-    Write-Host "2. Open web/index.html in your browser" -ForegroundColor White
-    Write-Host "3. Or run: python -m http.server 8000" -ForegroundColor White
+    Write-Host "1. Start a static server: npx http-server" -ForegroundColor White
+    Write-Host "2. Open http://localhost:8080 in your browser" -ForegroundColor White
+    Write-Host "3. Open a folder with DICOM files" -ForegroundColor White
     Write-Host ""
 } else {
     Write-Host "⚠️  Some downloads failed. Please:" -ForegroundColor Yellow

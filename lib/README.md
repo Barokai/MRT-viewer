@@ -115,22 +115,12 @@ lib/
 
 After installation, test the viewer:
 
-1. Open `index.html` in a modern web browser (Chrome, Firefox, Edge)
+1. Start a static server (e.g. `npx http-server`) and open the page
 2. Open browser console (F12 → Console tab)
 3. You should see:
    - "Cornerstone initialized successfully"
-   - "Scanning for series in: SERIES/"
-   - Series discovered and loaded
-4. Click a series thumbnail - images should display correctly
+4. Open a folder with DICOM files and click a series - images should display correctly
 
-**Expected console output:**
-```
-Found 7 potential series
-Loading series 000001...
-Successfully loaded 17 images for series 000001
-DICOM window settings: {windowCenter: 1500, windowWidth: 3000}
-Using DICOM window settings
-```
 
 ---
 
@@ -166,7 +156,7 @@ This viewer supports:
 
 ### Images Not Displaying
 
-- **"No series found"**: Check that SERIES/ directory exists with subdirectories (000001/, 000002/, etc.)
+- **"No displayable DICOM images found"**: Check that the opened folder contains DICOM files
 - **"Not a valid DICOM file"**: Ensure files start with DICM header at offset 128
 - **"No pixel data found"**: File might be a Structured Report (SR) - these are automatically filtered
 - **Compression errors**: Ensure jpeg-lossless-decoder.min.js is loaded correctly
@@ -205,4 +195,4 @@ All libraries are open source:
 - **DICOM Parser**: MIT License  
 - **JPEG Lossless Decoder**: MIT License
 
-See the respective repositories for full license texts.
+See [LICENSES.md](LICENSES.md) for the full license texts.

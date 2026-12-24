@@ -272,6 +272,45 @@ body {
 }
 
 /* ===========================
+   Opening Local Files
+   =========================== */
+
+.header-actions {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.start-screen {
+  max-width: 480px;
+  padding: var(--spacing-lg);
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.start-screen h2 {
+  color: var(--text-primary);
+}
+
+.start-screen p {
+  margin-top: var(--spacing-md);
+}
+
+.start-screen .disclaimer {
+  font-size: 0.8rem;
+}
+
+.has-study .start-screen,
+body:not(.has-study) #dicomCanvas,
+body:not(.has-study) #closeStudyBtn {
+  display: none;
+}
+
+.dragging .image-wrapper {
+  outline: 2px dashed var(--accent-color);
+  outline-offset: -8px;
+}
+
+/* ===========================
    Image Container
    =========================== */
 
@@ -311,6 +350,8 @@ body {
   left: 50%;
   transform: translate(-50%, -50%);
   display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
   align-items: center;
   justify-content: center;
 }
@@ -760,31 +801,26 @@ body {
    =========================== */
 
 .modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  width: min(700px, calc(100% - 2 * var(--spacing-md)));
+  max-height: 90vh;
+  margin: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.modal::backdrop {
   background: rgba(0, 0, 0, 0.8);
   backdrop-filter: blur(8px);
-  z-index: 10000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--spacing-lg);
 }
 
 .modal-content {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  max-width: 700px;
-  max-height: 90vh;
-  width: 100%;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+  max-height: calc(90vh - 2px);
 }
 
 .modal-header {
@@ -811,43 +847,49 @@ body {
 .modal-body h3 {
   font-size: 1rem;
   font-weight: 600;
-  margin: 0 0 var(--spacing-md) 0;
+  margin: var(--spacing-lg) 0 var(--spacing-sm) 0;
   color: var(--accent-color);
 }
 
-.library-info {
-  margin-bottom: var(--spacing-lg);
-  padding: var(--spacing-md);
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-md);
-  border-left: 3px solid var(--accent-color);
+.modal-body h3:first-child {
+  margin-top: 0;
 }
 
-.library-info h4 {
-  margin: 0 0 var(--spacing-sm) 0;
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.library-info p {
-  margin: var(--spacing-xs) 0;
+.modal-body p {
+  margin: var(--spacing-sm) 0;
   font-size: 0.875rem;
   color: var(--text-secondary);
 }
 
-.library-info a {
-  color: var(--accent-color);
-  text-decoration: none;
-  word-break: break-all;
+.modal-body p strong {
+  color: var(--text-primary);
 }
 
-.library-info a:hover {
+.modal-body a {
+  color: var(--accent-color);
+}
+
+.modal-body kbd {
+  padding: 0 var(--spacing-xs);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.link-button {
+  padding: 0 var(--spacing-sm);
+  border: 0;
+  background: none;
+  color: var(--accent-color);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-button:hover {
   text-decoration: underline;
 }
 
 .modal-body ul {
-  margin: var(--spacing-md) 0 0 var(--spacing-lg);
+  margin: 0 0 0 var(--spacing-lg);
   color: var(--text-secondary);
 }
 
@@ -1014,6 +1056,10 @@ body {
     flex-shrink: 0;
     min-width: 100px;
     min-height: 20px;
+  }
+
+  .series-item-description {
+    display: none;
   }
 
   .viewer-panel {
