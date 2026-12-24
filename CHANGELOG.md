@@ -1,0 +1,32 @@
+# Changelog
+
+<!--
+Shown in the app under "What's new", hence written for the people using it.
+Newest first. Headings: "## 1.2.3 – YYYY-MM-DD".
+One bullet per change that users notice, on one line, optionally starting with "**Topic:**".
+No internals (tooling, refactoring): those are in the git history. Parsed by scripts/release-info.js.
+-->
+
+## 3.0.0 – 2026-12-24
+
+- **Your own images:** Open or drop a folder from your CD or download. Images are read on your device and no longer have to be on the server.
+- **Privacy:** The page blocks every connection except loading its own files, and saves nothing in your browser.
+- **Series:** Images are grouped by series, with their description, and sorted by image number.
+- **More images:** Signed, rescaled, inverted and multi-frame images are displayed correctly.
+- **Unsupported formats:** They show an error instead of a wrong image.
+- **Overlay:** The slice details now belong to the image on screen, not to the first one of the series.
+- **Help:** New "How to" and "What's new" windows, and more about your data under "About".
+
+## 2.0.1 – 2026-02-27
+
+- **Fixed:** An error that could keep images from being displayed.
+
+## 2.0.0 – 2026-02-26
+
+- **Fullscreen:** With zoom and pan, by mouse or touch.
+- **Overlay:** Patient, study, series and image details in the corners of the image.
+- **Brightness:** Images start with the brightness and contrast stored in them.
+
+## 1.0.0 – 2026-02-24
+
+- **First version:** Browse MRI series, adjust brightness and contrast, on desktop and mobile.

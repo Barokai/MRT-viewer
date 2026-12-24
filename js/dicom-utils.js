@@ -5,36 +5,6 @@
 
 class DicomUtils {
   /**
-   * Read DICOM file as ArrayBuffer
-   */
-  static async readDicomFile(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => resolve(e.target.result);
-      reader.onerror = reject;
-      reader.readAsArrayBuffer(file);
-    });
-  }
-
-  /**
-   * Fetch DICOM file from URL
-   */
-  static async fetchDicomFile(url) {
-    try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Failed to fetch ${url}: ${response.statusText}`);
-      }
-      const arrayBuffer = await response.arrayBuffer();
-      // Convert ArrayBuffer to Uint8Array for dicom-parser
-      return new Uint8Array(arrayBuffer);
-    } catch (error) {
-      window.Debug.error('Error fetching DICOM file:', error);
-      throw error;
-    }
-  }
-
-  /**
    * Parse DICOM data using dicom-parser library
    */
   static parseDicom(arrayBuffer) {
@@ -45,6 +15,13 @@ class DicomUtils {
       window.Debug.error('Error parsing DICOM:', error);
       throw error;
     }
+  }
+
+  /**
+   * Escape untrusted text (DICOM headers) for use in HTML
+   */
+  static escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   }
 
   /**
@@ -59,7 +36,12 @@ class DicomUtils {
         return null; // Binary data
       }
 
-      const value = dataSet.string(tag);
+      let value = dataSet.string(tag);
+      // dicom-parser decodes bytes as Latin-1; decode again if the file uses UTF-8
+      if (value && (dataSet.string('x00080005') || '').includes('ISO_IR 192')) {
+        value = new TextDecoder().decode(dataSet.byteArray.subarray(element.dataOffset, element.dataOffset + element.length));
+        value = value.replace(/\0+$/, '');
+      }
       return value ? value.trim() : null;
     } catch (error) {
       window.Debug.warn(`Error getting value for tag ${tag}:`, error);
@@ -115,91 +97,11 @@ class DicomUtils {
   }
 
   /**
-   * Get image dimensions from DICOM
-   */
-  static getImageDimensions(dataSet) {
-    try {
-      let rows = 0;
-      let columns = 0;
-
-      // Try accessing elements directly using dicom-parser's byteArray
-      try {
-        const rowsElement = dataSet.elements['x00280010'];
-        const colsElement = dataSet.elements['x00280011'];
-
-        if (rowsElement && colsElement && dataSet.byteArray) {
-          // Extract integer values from the elements using byteArray.buffer
-          const rowsView = new Uint16Array(dataSet.byteArray.buffer, rowsElement.dataOffset, 1);
-          const colsView = new Uint16Array(dataSet.byteArray.buffer, colsElement.dataOffset, 1);
-
-          rows = rowsView[0];
-          columns = colsView[0];
-
-          // Check for compression and bit depth info
-          const bitsAllocated = this.getUint16(dataSet, 'x00280100');
-          const bitsStored = this.getUint16(dataSet, 'x00280101');
-          const highBit = this.getUint16(dataSet, 'x00280102');
-          const pixelRep = this.getUint16(dataSet, 'x00280103');
-          const transferSyntax = this.getString(dataSet, 'x00020010');
-          const samplesPerPixel = this.getUint16(dataSet, 'x00280002');
-
-          window.Debug.log('Extracted dimensions from elements:', {
-            rows,
-            columns,
-            bitsAllocated,
-            bitsStored,
-            highBit,
-            pixelRepresentation: pixelRep,
-            samplesPerPixel,
-            transferSyntax
-          });
-
-          window.Debug.log('Transfer Syntax UID:', transferSyntax);
-
-          // Check compression type
-          if (transferSyntax) {
-            const compressionInfo = this.getCompressionInfo(transferSyntax);
-            window.Debug.log('Compression info:', compressionInfo);
-
-            // JPEG Lossless (1.2.840.10008.1.2.4.70) is supported via jpeg-lossless-decoder-js
-            if (compressionInfo.isCompressed && transferSyntax !== '1.2.840.10008.1.2.4.70') {
-              console.warn('⚠️ UNSUPPORTED COMPRESSION DETECTED');
-              console.warn(`Compression: ${compressionInfo.name}`);
-              console.warn('This viewer supports: Uncompressed and JPEG Lossless (1.2.840.10008.1.2.4.70)');
-              console.warn('Other compressed formats may not display correctly.');
-            } else if (transferSyntax === '1.2.840.10008.1.2.4.70') {
-              window.Debug.info('✓ JPEG Lossless compression detected');
-            }
-          }
-        }
-      } catch (e) {
-        window.Debug.warn('Direct element access failed:', e);
-      }
-
-      // Validate dimensions
-      if (isNaN(rows) || isNaN(columns) || rows < 64 || columns < 64 || rows > 4096 || columns > 4096) {
-        window.Debug.warn('Invalid or missing dimensions, using defaults: rows=512, columns=512');
-        rows = 512;
-        columns = 512;
-      }
-
-      return { rows, columns };
-    } catch (error) {
-      window.Debug.warn('Error getting image dimensions:', error);
-      return { rows: 512, columns: 512 };
-    }
-  }
-
-  /**
    * Helper to get Uint16 value from dataset
    */
   static getUint16(dataSet, tag) {
     try {
-      const element = dataSet.elements[tag];
-      if (element && dataSet.byteArray) {
-        const view = new Uint16Array(dataSet.byteArray.buffer, element.dataOffset, 1);
-        return view[0];
-      }
+      return dataSet.uint16(tag);
     } catch (e) {
       // ignore
     }
@@ -211,11 +113,7 @@ class DicomUtils {
    */
   static getString(dataSet, tag) {
     try {
-      const element = dataSet.elements[tag];
-      if (element && dataSet.byteArray) {
-        const view = new Uint8Array(dataSet.byteArray.buffer, element.dataOffset, element.length);
-        return String.fromCharCode.apply(null, view).trim();
-      }
+      return dataSet.string(tag);
     } catch (e) {
       // ignore
     }
@@ -265,67 +163,6 @@ class DicomUtils {
       window.Debug.warn('Error getting window settings:', error);
       return { windowCenter: null, windowWidth: null };
     }
-  }
-
-  /**
-   * Scan directory structure for DICOM series
-   * Expected structure: SERIES/000001/, SERIES/000002/, etc.
-   */
-  static async scanSeriesDirectory(basePath = 'SERIES/') {
-    const series = [];
-
-    try {
-      // Try to fetch index or scan directory
-      // For static sites, we rely on manual SERIES folder setup
-      window.Debug.log('Scanning for series in:', basePath);
-
-      // Attempt to fetch a directory listing (if server supports it)
-      try {
-        const response = await fetch(basePath);
-        const html = await response.text();
-        // Parse HTML to find series folders (000001, 000002, etc.)
-        const seriesMatch = html.match(/href="(\d{6})\/"/g);
-        if (seriesMatch) {
-          return seriesMatch.map(m => m.match(/(\d{6})/)[1]);
-        }
-      } catch (e) {
-        window.Debug.warn('Directory listing not supported, using fallback');
-      }
-
-      // Fallback: return common series numbers
-      // User should manually configure or place SERIES folder
-      return [];
-    } catch (error) {
-      window.Debug.error('Error scanning series directory:', error);
-      return [];
-    }
-  }
-
-  /**
-   * List DICOM files in a series folder
-   */
-  static async listSeriesFiles(seriesPath) {
-    const files = [];
-
-    try {
-      const response = await fetch(seriesPath);
-      if (!response.ok) return files;
-
-      const html = await response.text();
-      // Parse HTML to find image files
-      const fileMatches = html.match(/href="(\d+)"/g);
-
-      if (fileMatches) {
-        return fileMatches
-          .map(m => m.match(/href="([^"]+)"/)[1])
-          .filter(f => !f.includes('/'))
-          .sort((a, b) => parseInt(a) - parseInt(b));
-      }
-    } catch (error) {
-      window.Debug.warn(`Error listing files in ${seriesPath}:`, error);
-    }
-
-    return files;
   }
 
   /**
