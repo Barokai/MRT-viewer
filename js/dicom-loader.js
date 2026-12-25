@@ -13,26 +13,6 @@ class DicomLoader {
   }
 
   /**
-   * Initialize Cornerstone with canvas element
-   */
-  async initializeCornerstone(canvas) {
-    try {
-      // Enable Cornerstone for the canvas
-      if (window.cornerstone && window.cornerstone.enable) {
-        window.cornerstone.enable(canvas);
-        window.Debug.log('Cornerstone initialized successfully');
-      } else {
-        window.Debug.warn('Cornerstone library not fully loaded, proceeding with fallback rendering');
-      }
-      return true;
-    } catch (error) {
-      window.Debug.error('Error initializing Cornerstone:', error);
-      // Continue anyway - we have fallback rendering
-      return false;
-    }
-  }
-
-  /**
    * Check if DICOM object is a displayable image
    */
   isImageObject(dataSet) {

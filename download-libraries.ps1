@@ -21,28 +21,11 @@ if (-not (Test-Path $LibDir)) {
 # Define libraries to download
 $libraries = @(
     @{
-        Name = "Cornerstone.js"
-        File = "cornerstone.min.js"
-        Url = "https://unpkg.com/cornerstone-core@2.6.1/dist/cornerstone.js"
-        Size = "390 KB"
-        Description = "Core DICOM rendering engine"
-        Required = $true
-    },
-    @{
         Name = "DICOM Parser"
         File = "dicom-parser.min.js"
         Url = "https://unpkg.com/dicom-parser@1.8.3/dist/dicomParser.min.js"
         Size = "159 KB"
         Description = "DICOM file header parsing"
-        Required = $true
-    },
-    @{
-        Name = "DICOM Image Loader"
-        File = "cornerstoneDICOMImageLoader.min.js"
-        Url = ""
-        Size = "Included"
-        Description = "Minimal stub (already included in repo)"
-        Required = $false
     }
 )
 
@@ -54,13 +37,6 @@ foreach ($lib in $libraries) {
     Write-Host "📥 $($lib.Name)" -ForegroundColor Green
     Write-Host "   File: $($lib.File)" -ForegroundColor Gray
     Write-Host "   Size: $($lib.Size)" -ForegroundColor Gray
-    
-    # Skip if not required (image loader is included)
-    if (-not $lib.Required) {
-        Write-Host "   Status: ✅ Already included" -ForegroundColor Green
-        Write-Host ""
-        continue
-    }
     
     Write-Host "   URL: $($lib.Url)" -ForegroundColor DarkGray
     

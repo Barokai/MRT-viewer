@@ -884,6 +884,12 @@ body:not(.has-study) #closeStudyBtn {
   cursor: pointer;
 }
 
+/* Within text: aligned and underlined like the links */
+.modal-body .link-button {
+  padding: 0;
+  text-decoration: underline;
+}
+
 .link-button:hover {
   text-decoration: underline;
 }

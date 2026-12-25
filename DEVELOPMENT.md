@@ -298,8 +298,8 @@ When adding a new feature:
 
 ### About Dialog Updates
 
-Update the About dialog in `index.html` when a library is added or updated, or when data is processed differently. Add the
-license text to `lib/LICENSES.md`.
+Update the About dialog in `index.html` when a library is added or updated, or when data is processed differently. Follow
+`lib/README.md` for libraries.
 
 ## Development Best Practices
 
@@ -635,7 +635,6 @@ display(imageTypeParts[0]); // Shows: ORIGINAL
 
 - **DICOM Standard**: [https://www.dicomstandard.org/](https://www.dicomstandard.org/)
 - **dicom-parser**: [https://github.com/cornerstonejs/dicomParser](https://github.com/cornerstonejs/dicomParser)
-- **Cornerstone.js**: [https://github.com/cornerstonejs/cornerstone](https://github.com/cornerstonejs/cornerstone)
 
 ### Inspiration Sources
 

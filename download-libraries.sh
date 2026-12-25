@@ -22,9 +22,7 @@ fi
 
 # Define libraries to download
 declare -a LIBRARIES=(
-    "Cornerstone.js|cornerstone.min.js|https://unpkg.com/cornerstone-core@2.6.1/dist/cornerstone.js|390 KB|Core DICOM rendering engine|true"
-    "DICOM Parser|dicom-parser.min.js|https://unpkg.com/dicom-parser@1.8.3/dist/dicomParser.min.js|159 KB|DICOM file header parsing|true"
-    "DICOM Image Loader|cornerstoneDICOMImageLoader.min.js||Included|Minimal stub (already included)|false"
+    "DICOM Parser|dicom-parser.min.js|https://unpkg.com/dicom-parser@1.8.3/dist/dicomParser.min.js|159 KB|DICOM file header parsing"
 )
 
 SUCCESS_COUNT=0
@@ -32,18 +30,11 @@ FAIL_COUNT=0
 
 # Download each library
 for lib_entry in "${LIBRARIES[@]}"; do
-    IFS='|' read -r NAME FILE URL SIZE DESC REQUIRED <<< "$lib_entry"
+    IFS='|' read -r NAME FILE URL SIZE DESC <<< "$lib_entry"
     
     echo "📥 $NAME"
     echo "   File: $FILE"
     echo "   Size: $SIZE"
-    
-    # Skip if not required (image loader is included)
-    if [ "$REQUIRED" = "false" ]; then
-        echo "   Status: ✅ Already included"
-        echo ""
-        continue
-    fi
     
     OUTPUT_PATH="$LIB_DIR/$FILE"
     
