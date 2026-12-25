@@ -7,6 +7,11 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by scripts/release-info.js.
 -->
 
+## 3.0.2 – 2026-12-25
+
+- **Credits:** "About" now names the authors of the libraries and links to all licenses.
+- **Faster:** A large library that was not needed is gone, so the page loads less than half as much.
+
 ## 3.0.1 – 2026-12-24
 
 - **Fixed:** The brightness and contrast sliders start at the values of the image, so it no longer jumps when you move them.

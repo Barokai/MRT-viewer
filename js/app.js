@@ -14,7 +14,6 @@ class MRTViewer {
   }
 
   async init() {
-    await this.loader.initializeCornerstone(document.getElementById('dicomCanvas'));
     Dialogs.init();
     this.setupFileInputs();
     this.setupDragAndDrop();

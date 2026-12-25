@@ -213,7 +213,8 @@
         <button type="button" class="btn btn-icon-only" title="Close" aria-label="Close" data-close-dialog>✕</button>
       </div>
       <div class="modal-body">
-        <p><span data-version></span> – shows MRI images from a CD or download, directly in your browser.</p>
+        <p><span data-version></span> – shows MRI images from a CD or download, directly in your browser.
+          <button type="button" class="link-button" data-open-dialog="changelogDialog">What's new</button></p>
         <p><strong>Not a medical device.</strong> Not for diagnosis or treatment decisions. Ask your doctor about your
           images.</p>
         <h3>Your data</h3>
@@ -241,12 +242,13 @@
           It never receives your images. This page has no server of its own.</p>
         <h3>Source code and libraries</h3>
         <ul>
-          <li><a href="https://github.com/Barokai/MRT-viewer" target="_blank" rel="noopener noreferrer">github.com/Barokai/MRT-viewer</a></li>
-          <li><a href="https://github.com/cornerstonejs/cornerstone" target="_blank" rel="noopener noreferrer">Cornerstone.js</a> 2.6.1, MIT license</li>
-          <li><a href="https://github.com/cornerstonejs/dicomParser" target="_blank" rel="noopener noreferrer">dicom-parser</a> 1.8.3, MIT license: reads DICOM files</li>
-          <li><a href="https://github.com/rii-mango/JPEGLosslessDecoderJS" target="_blank" rel="noopener noreferrer">jpeg-lossless-decoder-js</a> 2.1.2, MIT license:
-            unpacks compressed images</li>
+          <li><a href="https://github.com/Barokai/MRT-viewer" target="_blank" rel="noopener noreferrer">github.com/Barokai/MRT-viewer</a>, MIT license</li>
+          <li><a href="https://github.com/cornerstonejs/dicomParser" target="_blank" rel="noopener noreferrer">dicom-parser</a> 1.8.3 by Chris Hafey, MIT license: reads DICOM files</li>
+          <li><a href="https://github.com/rii-mango/JPEGLosslessDecoderJS" target="_blank" rel="noopener noreferrer">jpeg-lossless-decoder-js</a> 2.1.2 by Helmut Dersch
+            and Michael Martinez, MIT license: unpacks compressed images</li>
         </ul>
+        <p>dicom-parser contains further open source packages. <a href="https://github.com/Barokai/MRT-viewer/blob/main/lib/LICENSES.md" target="_blank" rel="noopener noreferrer">All
+          authors and licenses</a></p>
       </div>
     </div>
   </dialog>
@@ -262,10 +264,8 @@
   </dialog>
 
   <!-- Libraries -->
-  <script src="lib/cornerstone.min.js"></script>
   <script src="lib/dicom-parser.min.js"></script>
   <script type="module" src="lib/decoder-init.js"></script>
-  <script src="lib/cornerstoneDICOMImageLoader.min.js"></script>
 
   <!-- Application Scripts -->
   <script src="js/debug.js"></script>

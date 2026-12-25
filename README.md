@@ -64,11 +64,12 @@ See [AGENTS.md](AGENTS.md) for conventions and [DEVELOPMENT.md](DEVELOPMENT.md) 
 
 ## Libraries
 
-- [Cornerstone.js](https://github.com/cornerstonejs/cornerstone) 2.6.1
-- [dicom-parser](https://github.com/cornerstonejs/dicomParser) 1.8.3
-- [jpeg-lossless-decoder-js](https://github.com/rii-mango/JPEGLosslessDecoderJS) 2.1.2
+- [dicom-parser](https://github.com/cornerstonejs/dicomParser) 1.8.3 by Chris Hafey: reads DICOM files
+- [jpeg-lossless-decoder-js](https://github.com/rii-mango/JPEGLosslessDecoderJS) 2.1.2 by Helmut Dersch and
+  Michael Martinez: unpacks compressed images
 
-All are MIT licensed, see [lib/LICENSES.md](lib/LICENSES.md).
+Both are MIT licensed. dicom-parser contains further packages under MIT, BSD, ISC and zlib licenses. All authors and
+licenses are in [lib/LICENSES.md](lib/LICENSES.md).
 
 ## Versions
 
@@ -87,3 +88,5 @@ This also updates `js/release-info.js`, from which the app reads both. After edi
 ## License
 
 [MIT](LICENSE). The bundled libraries have their own licenses, see [lib/LICENSES.md](lib/LICENSES.md).
+
+The code was written with the help of AI assistants (GitHub Copilot and Claude).

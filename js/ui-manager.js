@@ -412,8 +412,6 @@ class UIManager {
 
     this.showSpinner(true);
 
-    // Simulate rendering DICOM image
-    // In production, this would use Cornerstone.js with proper DICOM rendering
     this.renderDicomImage(this.canvas, image);
   }
 
