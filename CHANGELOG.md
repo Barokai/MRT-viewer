@@ -7,6 +7,12 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by scripts/release-info.js.
 -->
 
+## 3.1.0 – 2026-12-27
+
+- **Install as an app:** On your computer or phone, now with its own icon.
+- **Works offline:** After the first visit, the viewer also starts without internet.
+- **Privacy:** Only the viewer itself is saved for this. Your images are still never stored.
+
 ## 3.0.2 – 2026-12-25
 
 - **Credits:** "About" now names the authors of the libraries and links to all licenses.

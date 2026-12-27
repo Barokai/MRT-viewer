@@ -2,8 +2,8 @@
 
 View MRI images from a CD or download directly in your browser: <https://barokai.github.io/MRT-viewer/>
 
-**Your images stay on your device.** Files are read by your browser and kept in memory only. Nothing is uploaded or
-stored, and closing or reloading the page discards everything.
+**Your images stay on your device.** Files are read by your browser and kept in memory only. They are never
+uploaded or stored, and closing or reloading the page discards them.
 
 > Not a medical device. Not for diagnostic use.
 
@@ -28,6 +28,9 @@ The app explains this under "How to", and what happens to your data under "About
 "Show DICOM Overlay" displays patient, study, series and image details in the corners. Mind this and the header when
 sharing screenshots.
 
+The viewer can be installed as an app (“Install” in Chrome and Edge, “Add to Home Screen” on phones) and works offline
+after the first visit.
+
 ## Supported files
 
 - Uncompressed (Little Endian) and JPEG Lossless images, 8 and 16 bit
@@ -39,7 +42,9 @@ show an error instead of a wrong image. Files must have the standard DICOM heade
 ## Privacy
 
 - A Content-Security-Policy makes the browser block every request except loading the app's own files.
-- No cookies, browser storage, analytics or third-party servers.
+- Images, their details and settings are never stored. No cookies, analytics or third-party servers.
+- Only the app's own files are saved in the browser, so that it starts offline. `sw.js` holds the fixed list and adds
+  nothing while the app is used.
 - GitHub hosts the page and, like any web host, sees the IP address of visitors, but never the images.
 
 ## Development
@@ -55,7 +60,7 @@ Opening `index.html` directly from disk does not work, because browsers block Ja
 `?debug=true` to the address for detailed console logs.
 
 Every push to `main` is tested and published to GitHub Pages by `.github/workflows/pages.yml`, which copies only
-`index.html`, `css`, `js` and `lib`. The Pages source must be set to "GitHub Actions" in the repository settings.
+`index.html`, `manifest.webmanifest`, `sw.js`, `css`, `icons`, `js` and `lib`. The Pages source must be set to "GitHub Actions" in the repository settings.
 
 Medical images must never be committed. `.gitignore` covers `SERIES/`, `Source/`, `local/`, `DICOMDIR`, `*.dcm` and
 `*.ima`, but many DICOM files have no extension: keep test data outside of the repository.

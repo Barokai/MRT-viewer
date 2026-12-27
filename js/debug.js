@@ -6,7 +6,7 @@
  * - Query string: ?debug=true
  * - Console: Debug.enable() or Debug.disable()
  *
- * The setting is not persisted: this app never writes to browser storage.
+ * The setting is not persisted: only the app's own files are ever stored (see sw.js).
  */
 
 class Debug {

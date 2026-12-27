@@ -541,7 +541,7 @@ Essential tools for debugging:
 - **Elements**: CSS styling, DOM structure
 - **Sources**: Breakpoints, step-through debugging
 - **Performance**: Canvas rendering performance
-- **Application**: localStorage, cache inspection
+- **Application**: service worker and cache inspection (only the app's own files may be in there)
 
 ## Common Pitfalls
 

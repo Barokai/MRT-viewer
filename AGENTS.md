@@ -10,13 +10,19 @@ dialogs and the README say so. Keep these texts true, in the same PR.
 
 - No uploads, analytics, CDNs, web fonts or other requests. The Content-Security-Policy in `index.html` enforces this:
   never loosen it.
-- No cookies, `localStorage`, `sessionStorage`, IndexedDB, caches or service workers, not even for settings.
+- Never store images, anything read from them, or settings: no cookies, `localStorage`, `sessionStorage` or IndexedDB.
+- The only exception is `sw.js`, which saves the app's own files for offline use. It must only save its fixed list while
+  installing, never what passes through it (no `cache.put`). A new file of the app must be added to that list; a test
+  checks both.
 - Never commit DICOM files or screenshots, logs or test data with real patient information. Tests use generated data.
 - DICOM headers are untrusted input: use `textContent` or `DicomUtils.escapeHtml` before putting them into HTML.
 
 ## Layout
 
 - `index.html`, `css/style.css`
+- `manifest.webmanifest`, `icons/`: icon and installation. The PNGs are rendered from `icons/favicon.svg`; the maskable
+  and Apple ones have a full background and more margin.
+- `sw.js`: offline start
 - `js/app.js`: opening local files (picker, drag and drop)
 - `js/dicom-loader.js`: reading files, grouping into series, navigation state
 - `js/dicom-utils.js`: DICOM header helpers
@@ -31,7 +37,7 @@ dialogs and the README say so. Keep these texts true, in the same PR.
 ## Deploy on push
 
 `.github/workflows/pages.yml` publishes to GitHub Pages on every push to `main`. Merging to `main` is publishing. It
-copies only `index.html`, `css`, `js` and `lib`; a new top-level file must be added there.
+copies only `index.html`, `manifest.webmanifest`, `sw.js`, `css`, `icons`, `js` and `lib`; a new top-level file must be added there.
 
 ## Preview and test
 
