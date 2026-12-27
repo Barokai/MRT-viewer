@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Head slice as seen in an MRI: skull ring with the folded halves of the brain -->
+  <rect width="64" height="64" rx="14" fill="#0d1117"/>
+  <ellipse cx="32" cy="32" rx="22" ry="26" fill="none" stroke="#58a6ff" stroke-width="4.5"/>
+  <path d="M30 12.5C20 13.5 15 22.5 15 32s5 18.5 15 19.5zM34 12.5C44 13.5 49 22.5 49 32s-5 18.5-15 19.5z" fill="#e6edf3"/>
+  <path d="M17 24.5q5-1 7 3M15 35q5.5-2.5 9 .5M19 44q3.5-3.5 7-2M47 24.5q-5-1-7 3M49 35q-5.5-2.5-9 .5M45 44q-3.5-3.5-7-2" fill="none" stroke="#0d1117" stroke-width="2.8" stroke-linecap="round"/>
+</svg>

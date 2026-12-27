@@ -4,12 +4,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- Blocks every network request except loading the app's own scripts and styles,
+  <!-- Blocks every network request except loading the app's own files,
        so opened medical data cannot leave the browser -->
   <meta http-equiv="Content-Security-Policy"
-    content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+    content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>MRT DICOM Viewer</title>
+  <meta name="theme-color" content="#0d1117">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/style.css">
 </head>
 
@@ -193,6 +197,9 @@
         </ul>
         <h3>4. Finish</h3>
         <p>“Close” removes the images from memory, and so does closing or reloading the page.</p>
+        <h3>Install it, if you like</h3>
+        <p>In Chrome or Edge, use “Install” in the address bar or menu. On phones, use “Add to Home Screen”. After the
+          first visit the viewer also works without internet. Your images are not saved: open them again each time.</p>
         <h3>If something does not work</h3>
         <ul>
           <li><strong>“No displayable DICOM images found”:</strong> Choose the folder that contains the images, often
@@ -221,7 +228,10 @@
         <ul>
           <li><strong>Nothing is uploaded.</strong> The page tells your browser to block every connection except loading
             the page's own files.</li>
-          <li><strong>Nothing is stored.</strong> No cookies, no browser storage, no account, not even your settings.</li>
+          <li><strong>Your images are never stored.</strong> Neither are their details or your settings. There are no cookies and
+            no account.</li>
+          <li><strong>Only the app itself is saved.</strong> Your browser keeps a copy of the page's own files, so that it
+            also starts without internet. Deleting the site data in your browser removes it.</li>
           <li><strong>No tracking.</strong> No analytics and no ads.</li>
           <li><strong>Gone when you leave.</strong> Images are only in the memory of this tab until you click “Close”, or
             close or reload the page.</li>

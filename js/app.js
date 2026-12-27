@@ -141,6 +141,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const viewer = new MRTViewer();
   await viewer.init();
 
+  // Lets the app start offline. Saves only the app's own files, never images (see sw.js)
+  navigator.serviceWorker?.register('sw.js').catch(error => {
+    window.Debug.warn('Offline start is not available:', error);
+  });
+
   // Expose to global scope for debugging
   window.viewer = viewer;
 });

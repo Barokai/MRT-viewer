@@ -28,7 +28,7 @@ jobs:
       - name: Collect site files
         run: |
           mkdir _site
-          cp -r index.html css js lib _site/
+          cp -r index.html manifest.webmanifest sw.js css icons js lib _site/
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
