@@ -70,6 +70,7 @@ copies only `index.html`, `manifest.webmanifest`, `sw.js`, `css`, `icons`, `js` 
   three.
 - The changelog is shown in the app: write for the people using it, one short bullet per change they notice, no
   internals. The format is described at the top of the file.
+- After the merge, `.github/workflows/tag.yml` tags the commit as `v<version>`. Never create these tags by hand.
 
 ## Git
 
