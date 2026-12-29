@@ -23,8 +23,10 @@
     <header class="header">
       <h1>MRT DICOM Viewer</h1>
       <div class="header-actions">
-        <button id="openFolderBtn" class="btn btn-primary">Open folder</button>
-        <button id="openFilesBtn" class="btn btn-secondary">Open files</button>
+        <button id="openFolderBtn" class="btn btn-primary"
+          title="Open a CD or folder. Replaces the images that are open.">Open folder</button>
+        <button id="openFilesBtn" class="btn btn-secondary"
+          title="Open one or more ZIP or image files. Replaces the images that are open.">Open ZIP or files</button>
         <button id="closeStudyBtn" class="btn btn-secondary" title="Remove the images from memory">Close</button>
         <input type="file" id="folderInput" webkitdirectory multiple hidden>
         <input type="file" id="fileInput" multiple hidden>
@@ -180,9 +182,11 @@
         <ul>
           <li><strong>Computer:</strong> Click “Open folder” and choose the CD or folder, or drop the folder onto the
             page. Reports and programs on the CD are skipped.</li>
-          <li><strong>ZIP files:</strong> Click “Open files” and select one or more, or drop them onto the page.</li>
-          <li><strong>Phone or tablet:</strong> If “Open folder” does not work, use “Open files” and select the ZIP
-            file or all image files.</li>
+          <li><strong>ZIP files:</strong> Click “Open ZIP or files” and select one or more, or drop them onto the page.</li>
+          <li><strong>Phone or tablet:</strong> If “Open folder” does not work, use “Open ZIP or files” and select the
+            ZIP file or all image files.</li>
+          <li><strong>Other images:</strong> Just open the next folder or ZIP file. It replaces the images that are open. To see
+            several examinations together, select all their ZIP files at once.</li>
           <li>Your browser may ask whether to “upload” the files. It uses this word for every page that reads a folder;
             your images are not sent anywhere.</li>
         </ul>
