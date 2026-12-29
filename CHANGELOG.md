@@ -7,6 +7,11 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by scripts/release-info.js.
 -->
 
+## 3.2.1 – 2026-12-29
+
+- **Clearer button:** “Open files” is now called “Open ZIP or files”.
+- **Help:** “How to” explains how to switch to other images and how to open several examinations together.
+
 ## 3.2.0 – 2026-12-29
 
 - **ZIP files:** Open or drop them directly, also several at once. No need to unpack them first, unless they have a password.
