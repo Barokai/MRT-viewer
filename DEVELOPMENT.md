@@ -310,13 +310,14 @@ js/
 ├── app.js              # Bootstrap and initialization
 ├── dicom-loader.js     # DICOM file loading and series management
 ├── dicom-utils.js      # DICOM parsing utilities and helpers
-└── ui-manager.js       # UI rendering, events, and display logic
+├── ui-manager.js       # UI rendering, events, and display logic
+└── zip-reader.js       # Reading ZIP archives in memory
 ```
 
 **Keep separation of concerns**:
 
 - DICOM parsing → `dicom-utils.js`
-- File management → `dicom-loader.js`
+- File management → `dicom-loader.js`, ZIP archives → `zip-reader.js`
 - User interface → `ui-manager.js`
 - Initialization → `app.js`
 

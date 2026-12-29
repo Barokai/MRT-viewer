@@ -4,6 +4,8 @@
  */
 
 class DicomLoader {
+  static MAX_ARCHIVE_DEPTH = 4;
+
   constructor() {
     this.series = new Map();
     this.currentSeries = null;
@@ -41,15 +43,34 @@ class DicomLoader {
   }
 
   /**
-   * Parse one local file. Returns one image object per frame, or an empty
-   * array if the file is not a DICOM image (viewer software, reports, DICOMDIR).
+   * Read a source (see ZipReader). Returns the files in it if it is a ZIP archive, and one image object per frame if
+   * it is a DICOM image. Both are empty for anything else (viewer software, reports, DICOMDIR).
    */
-  async readFile(file) {
+  async readSource(source) {
     // Only look at the header first, media folders often contain large other files
-    const header = await file.slice(0, 132).arrayBuffer();
-    if (!DicomUtils.isDicomFile(header)) return [];
+    const header = await source.read(0, 132);
+    if (ZipReader.isZip(header)) return { files: await this.readArchive(source), images: [] };
+    if (!DicomUtils.isDicomFile(header)) return { files: [], images: [] };
+    return { files: [], images: this.readImages(await source.read(0, source.size)) };
+  }
 
-    const dataSet = DicomUtils.parseDicom(new Uint8Array(await file.arrayBuffer()));
+  /**
+   * List the files of a ZIP archive, which can be inside of another one
+   */
+  async readArchive(source) {
+    const depth = (source.depth || 0) + 1;
+    if (depth > DicomLoader.MAX_ARCHIVE_DEPTH) throw new Error('Too many nested ZIP archives');
+
+    // A packed archive must be unpacked first, because its parts are read in any order
+    const archive = source.depth ? ZipReader.fromBytes(await source.read(0, source.size)) : source;
+    return (await ZipReader.getEntries(archive)).map(entry => ({ ...entry, depth }));
+  }
+
+  /**
+   * Parse a DICOM file. Returns one image object per frame, or an empty array if it holds no image.
+   */
+  readImages(bytes) {
+    const dataSet = DicomUtils.parseDicom(bytes);
     if (!this.isImageObject(dataSet)) return [];
 
     const metadata = this.extractMetadata(dataSet);
@@ -134,28 +155,54 @@ class DicomLoader {
   }
 
   /**
-   * Read local files, group the images by series and replace the current study.
+   * Check if an identical file was added before, e.g. from a ZIP archive next to its unpacked files.
+   * Compares the content, because some software gives different images the same UID.
+   */
+  isDuplicate({ byteArray }, uid, known) {
+    if (!known.has(uid)) known.set(uid, []);
+    const sameUid = known.get(uid);
+    if (sameUid.some(other => other.length === byteArray.length && other.every((v, i) => v === byteArray[i]))) {
+      return true;
+    }
+    sameUid.push(byteArray);
+    return false;
+  }
+
+  /**
+   * Read local files and ZIP archives, group the images by series and replace the current study.
    * The current study is kept if no image is found.
    */
   async loadFiles(files, onProgress = () => { }) {
     const groups = new Map();
+    const known = new Map();
     let failed = 0;
+    let encrypted = false;
 
-    for (let i = 0; i < files.length; i++) {
-      onProgress(i + 1, files.length);
+    // Archives add their files to the pending ones, so the next file is taken from the end
+    const pending = files.map(file => ZipReader.fromFile(file)).reverse();
+    for (let done = 1; pending.length > 0; done++) {
+      onProgress(done, done + pending.length - 1);
       try {
-        for (const image of await this.readFile(files[i])) {
+        const { files: packed, images } = await this.readSource(pending.pop());
+        for (const file of packed.reverse()) pending.push(file);
+
+        if (images.length > 0) {
+          const { dataSet } = images[0];
+          if (this.isDuplicate(dataSet, DicomUtils.getString(dataSet, 'x00080018'), known)) continue;
+        }
+        for (const image of images) {
           const uid = image.metadata.seriesInstanceUID || 'unknown';
           if (!groups.has(uid)) groups.set(uid, []);
           groups.get(uid).push(image);
         }
       } catch (error) {
-        failed++;
-        window.Debug.warn('Failed to read a DICOM file:', error);
+        if (error.encrypted) encrypted = true;
+        else failed++;
+        window.Debug.warn('Failed to read a file:', error);
       }
     }
 
-    if (groups.size === 0) return { series: [], failed };
+    if (groups.size === 0) return { series: [], failed, encrypted };
 
     const number = (value) => parseInt(value, 10) || 0;
     const series = Array.from(groups, ([uid, images]) => {
@@ -170,7 +217,7 @@ class DicomLoader {
 
     this.clear();
     series.forEach(s => this.series.set(s.name, s));
-    return { series, failed };
+    return { series, failed, encrypted };
   }
 
   /**

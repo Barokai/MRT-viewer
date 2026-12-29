@@ -59,7 +59,7 @@
             <canvas id="dicomCanvas"></canvas>
             <div class="start-screen">
               <h2>Open your MRI images</h2>
-              <p>Drop the folder from your CD or download here, or use “Open folder”.</p>
+              <p>Drop the folder or ZIP file with your images here, or use the buttons above.</p>
               <p><strong>Your images stay on this device.</strong> They are not uploaded or stored, and are gone when you
                 close or reload this page.</p>
               <p>
@@ -174,14 +174,15 @@
       </div>
       <div class="modal-body">
         <h3>1. Get your images</h3>
-        <p>Use the CD from your radiology practice, or download the images from its portal. If you get a ZIP file,
-          unpack it first.</p>
+        <p>Use the CD from your radiology practice, or download the images from its portal. ZIP files do not have to
+          be unpacked, unless they have a password.</p>
         <h3>2. Open them</h3>
         <ul>
           <li><strong>Computer:</strong> Click “Open folder” and choose the CD or folder, or drop the folder onto the
             page. Reports and programs on the CD are skipped.</li>
-          <li><strong>Phone or tablet:</strong> If “Open folder” does not work, use “Open files” and select all image
-            files.</li>
+          <li><strong>ZIP files:</strong> Click “Open files” and select one or more, or drop them onto the page.</li>
+          <li><strong>Phone or tablet:</strong> If “Open folder” does not work, use “Open files” and select the ZIP
+            file or all image files.</li>
           <li>Your browser may ask whether to “upload” the files. It uses this word for every page that reads a folder;
             your images are not sent anywhere.</li>
         </ul>
@@ -238,8 +239,8 @@
         </ul>
         <h3>What happens to your images</h3>
         <ul>
-          <li><strong>Find:</strong> The page looks at the start of each file you selected and skips everything that is not
-            a DICOM image.</li>
+          <li><strong>Find:</strong> The page looks at the start of each file you selected, also inside of ZIP files, and skips
+            everything that is not a DICOM image. ZIP files are only unpacked in memory.</li>
           <li><strong>Read:</strong> It reads the image details in the file, such as name, ID, birth date, examination and
             series, to sort the images and show these details to you.</li>
           <li><strong>Draw:</strong> It unpacks the image, applies brightness and contrast, and draws it on the screen.
@@ -281,6 +282,7 @@
   <script src="js/debug.js"></script>
   <script src="js/dicom-utils.js"></script>
   <script src="js/pixel-data.js"></script>
+  <script src="js/zip-reader.js"></script>
   <script src="js/dicom-loader.js"></script>
   <script src="js/ui-manager.js"></script>
   <script src="js/release-info.js"></script>

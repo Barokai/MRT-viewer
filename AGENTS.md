@@ -24,6 +24,7 @@ dialogs and the README say so. Keep these texts true, in the same PR.
   and Apple ones have a full background and more margin.
 - `sw.js`: offline start
 - `js/app.js`: opening local files (picker, drag and drop)
+- `js/zip-reader.js`: reading ZIP archives in memory. Never put unpacked data into a `Blob`, browsers may write it to disk
 - `js/dicom-loader.js`: reading files, grouping into series, navigation state
 - `js/dicom-utils.js`: DICOM header helpers
 - `js/pixel-data.js`: pixel decoding
@@ -43,7 +44,7 @@ copies only `index.html`, `manifest.webmanifest`, `sw.js`, `css`, `icons`, `js` 
 
 - `npm test`; CI runs the same and blocks the deploy if it fails.
 - Preview with a static server (`npm start`), not via `file://`: the JPEG decoder is an ES module.
-- Check opening a folder, dropping a folder, desktop and mobile width, fullscreen, and the overlay.
+- Check opening a folder, dropping a folder, a ZIP file, desktop and mobile width, fullscreen, and the overlay.
 
 ## DICOM conventions
 

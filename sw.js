@@ -24,6 +24,7 @@ const FILES = [
   'js/debug.js',
   'js/dicom-utils.js',
   'js/pixel-data.js',
+  'js/zip-reader.js',
   'js/dicom-loader.js',
   'js/ui-manager.js',
   'js/release-info.js',

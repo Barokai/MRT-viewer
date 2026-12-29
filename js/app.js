@@ -1,6 +1,6 @@
 /**
  * MRT DICOM Viewer - Main Application
- * Lets the user open local DICOM files and hands them to the viewer.
+ * Lets the user open local DICOM files and ZIP archives and hands them to the viewer.
  *
  * Privacy: files are only read into memory of this tab. Nothing is uploaded
  * (enforced by the Content-Security-Policy in index.html) or persisted.
@@ -95,18 +95,18 @@ class MRTViewer {
     this.isLoading = true;
     this.ui.showSpinner(true);
     try {
-      const { series, failed } = await this.loader.loadFiles(files, (done, total) => {
+      const { series, failed, encrypted } = await this.loader.loadFiles(files, (done, total) => {
         this.ui.showProgress(`Reading file ${done} of ${total}…`);
       });
 
-      if (series.length === 0) {
-        this.ui.showError('No displayable DICOM images found in the selection');
-      } else {
-        this.ui.showStudy(series);
-      }
-      if (failed > 0) {
-        this.ui.showError(`${failed} DICOM file(s) could not be read and are not shown`);
-      }
+      if (series.length > 0) this.ui.showStudy(series);
+
+      // One message, because a second one would cover the first
+      const problems = [];
+      if (encrypted) problems.push('Password-protected ZIP files cannot be opened. Unpack them first.');
+      else if (series.length === 0) problems.push('No displayable DICOM images found in the selection.');
+      if (failed > 0) problems.push(`${failed} file(s) could not be read and are not shown.`);
+      if (problems.length > 0) this.ui.showError(problems.join(' '));
     } catch (error) {
       window.Debug.error('Error opening files:', error);
       this.ui.showError('Error opening files: ' + error.message);
