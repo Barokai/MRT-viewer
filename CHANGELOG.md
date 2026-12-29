@@ -7,6 +7,13 @@ One bullet per change that users notice, on one line, optionally starting with "
 No internals (tooling, refactoring): those are in the git history. Parsed by scripts/release-info.js.
 -->
 
+## 3.2.0 – 2026-12-29
+
+- **ZIP files:** Open or drop them directly, also several at once. No need to unpack them first, unless they have a password.
+- **Privacy:** ZIP files are unpacked in memory only. Nothing is stored or uploaded.
+- **Several examinations:** If you open more than one, the series list groups them, newest first.
+- **No duplicates:** Images that are in your selection twice are shown once.
+
 ## 3.1.0 – 2026-12-27
 
 - **Install as an app:** On your computer or phone, now with its own icon.

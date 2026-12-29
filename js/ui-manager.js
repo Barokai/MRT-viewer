@@ -341,8 +341,18 @@ class UIManager {
    */
   async renderSeriesThumbnails(series) {
     this.seriesGrid.innerHTML = '';
+    const severalStudies = new Set(series.map(s => s.study.uid)).size > 1;
+    let studyUid = null;
 
     for (const s of series) {
+      if (severalStudies && s.study.uid !== studyUid) {
+        studyUid = s.study.uid;
+        const heading = document.createElement('h3');
+        heading.className = 'study-heading';
+        heading.textContent = [s.study.title, s.study.date].filter(Boolean).join(' · ');
+        this.seriesGrid.appendChild(heading);
+      }
+
       const item = document.createElement('div');
       item.className = 'series-item';
       item.dataset.series = s.name;

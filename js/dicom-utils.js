@@ -169,17 +169,12 @@ class DicomUtils {
    * Validate if file is likely DICOM format
    */
   static isDicomFile(data) {
-    // Handle both ArrayBuffer and Uint8Array
-    let arrayBuffer = data;
-    if (data instanceof Uint8Array) {
-      arrayBuffer = data.buffer;
-    }
-
-    if (arrayBuffer.byteLength < 132) return false;
+    // Handle both ArrayBuffer and Uint8Array, which can be a part of a larger buffer
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    if (bytes.length < 132) return false;
 
     // Check for DICM magic bytes at offset 128
-    const view = new Uint8Array(arrayBuffer, 128, 4);
-    const magic = String.fromCharCode(...view);
+    const magic = String.fromCharCode(...bytes.subarray(128, 132));
 
     return magic === 'DICM';
   }

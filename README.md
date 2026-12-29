@@ -9,9 +9,9 @@ uploaded or stored, and closing or reloading the page discards them.
 
 ## Usage
 
-1. Click **Open folder** and choose the folder with your images (e.g. the whole CD), or drop it onto the page. On
-   phones, use **Open files**. The browser may call this an "upload"; the files are still only read locally.
-2. Pick a series on the left and browse the images.
+1. Click **Open folder** and choose the folder with your images (e.g. the whole CD), or drop it onto the page. Use
+   **Open files** for ZIP files, and on phones. The browser may call this an "upload"; the files are still only read locally.
+2. Pick a series on the left and browse the images. Several examinations opened together are grouped, newest first.
 3. Click **Close** to remove the images from memory.
 
 | Action             | Desktop                    | Touch                  |
@@ -35,6 +35,8 @@ after the first visit.
 
 - Uncompressed (Little Endian) and JPEG Lossless images, 8 and 16 bit
 - Grayscale and RGB, single and multi-frame
+- ZIP archives with such images, also several at once or nested. They are unpacked in memory only. Archives with a
+  password must be unpacked first.
 
 Reports, viewer software and other files in the folder are skipped. Other compressions (e.g. JPEG 2000, JPEG-LS, RLE)
 show an error instead of a wrong image. Files must have the standard DICOM header (`DICM`).
