@@ -151,6 +151,13 @@ body {
   flex: 1;
 }
 
+.study-heading {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  margin-top: var(--spacing-sm);
+  overflow-wrap: anywhere;
+}
+
 .series-item {
   background-color: var(--bg-tertiary);
   border: 2px solid var(--border-color);
@@ -1056,6 +1063,19 @@ body:not(.has-study) #closeStudyBtn {
     overflow-y: hidden;
     padding-right: var(--spacing-md);
     -webkit-overflow-scrolling: touch;
+  }
+
+  .study-heading {
+    /* The row is low: up to three short lines */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    flex: 0 0 130px;
+    align-self: center;
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.25;
   }
 
   .series-item {

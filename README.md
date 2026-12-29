@@ -11,7 +11,7 @@ uploaded or stored, and closing or reloading the page discards them.
 
 1. Click **Open folder** and choose the folder with your images (e.g. the whole CD), or drop it onto the page. Use
    **Open files** for ZIP files, and on phones. The browser may call this an "upload"; the files are still only read locally.
-2. Pick a series on the left and browse the images.
+2. Pick a series on the left and browse the images. Several examinations opened together are grouped, newest first.
 3. Click **Close** to remove the images from memory.
 
 | Action             | Desktop                    | Touch                  |

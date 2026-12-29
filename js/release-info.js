@@ -15,6 +15,10 @@ window.RELEASE_INFO = {
           "text": "ZIP files are unpacked in memory only. Nothing is stored or uploaded."
         },
         {
+          "topic": "Several examinations:",
+          "text": "If you open more than one, the series list groups them, newest first."
+        },
+        {
           "topic": "No duplicates:",
           "text": "Images that are in your selection twice are shown once."
         }

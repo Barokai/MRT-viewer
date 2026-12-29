@@ -155,6 +155,18 @@ class DicomLoader {
   }
 
   /**
+   * Get the examination an image belongs to
+   */
+  getStudy({ dataSet, metadata }) {
+    return {
+      uid: metadata.studyInstanceUID || '',
+      time: `${DicomUtils.getString(dataSet, 'x00080020') || ''} ${DicomUtils.getString(dataSet, 'x00080030') || ''}`,
+      title: metadata.studyDescription || 'Examination',
+      date: metadata.studyDate || ''
+    };
+  }
+
+  /**
    * Check if an identical file was added before, e.g. from a ZIP archive next to its unpacked files.
    * Compares the content, because some software gives different images the same UID.
    */
@@ -210,10 +222,13 @@ class DicomLoader {
       images.sort((a, b) => number(a.metadata.instanceNumber) - number(b.metadata.instanceNumber));
       const info = images[0].metadata;
       const label = `Series ${info.seriesNumber || '?'}`;
-      return { name: uid, label, images, description: info.seriesDescription || label };
+      return { name: uid, label, images, description: info.seriesDescription || label, study: this.getStudy(images[0]) };
     });
+    // Newest examination first, the series of each one together
     series.sort((a, b) =>
-      number(a.images[0].metadata.seriesNumber) - number(b.images[0].metadata.seriesNumber));
+      b.study.time.localeCompare(a.study.time)
+      || a.study.uid.localeCompare(b.study.uid)
+      || number(a.images[0].metadata.seriesNumber) - number(b.images[0].metadata.seriesNumber));
 
     this.clear();
     series.forEach(s => this.series.set(s.name, s));

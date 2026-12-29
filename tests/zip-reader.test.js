@@ -46,7 +46,7 @@ function zip(files, { method = 8, zip64 = false, encrypted = false, comment = ''
     u32(zip64 ? 0xffffffff : offset), u16(comment.length), Buffer.from(comment)]);
 }
 
-function dicom(uid, pixel = 1) {
+function dicom(uid, pixel = 1, { study = '1.8', date = '20260101', series = '1.9', number = '1' } = {}) {
   const element = (group, number, vr, data) => {
     if (data.length % 2) data = Buffer.concat([data, Buffer.from('\0')]);
     const length = vr === 'OW' ? Buffer.concat([u16(0), u32(data.length)]) : u16(data.length);
@@ -54,7 +54,8 @@ function dicom(uid, pixel = 1) {
   };
   return Buffer.concat([Buffer.alloc(128), Buffer.from('DICM'),
     element(0x02, 0x10, 'UI', Buffer.from('1.2.840.10008.1.2.1')), element(0x08, 0x18, 'UI', Buffer.from(uid)),
-    element(0x20, 0x0e, 'UI', Buffer.from('1.9')), element(0x7fe0, 0x10, 'OW', Buffer.alloc(20000, pixel))]);
+    element(0x08, 0x20, 'DA', Buffer.from(date)), element(0x20, 0x0d, 'UI', Buffer.from(study)),
+    element(0x20, 0x0e, 'UI', Buffer.from(series)), element(0x20, 0x11, 'IS', Buffer.from(number)), element(0x7fe0, 0x10, 'OW', Buffer.alloc(20000, pixel))]);
 }
 
 const load = async (...contents) => {
@@ -103,6 +104,13 @@ test('reports what cannot be read, and shows the rest', async () => {
   assert.deepStrictEqual(await bad(zip({ a: dicom('1') }, { wrongCrc: true })), { images: 1, failed: 1, encrypted: false });
   assert.deepStrictEqual(await bad(zip({ a: dicom('1') }, { method: 14 })), { images: 1, failed: 1, encrypted: false });
   assert.deepStrictEqual(await bad(zip(content).subarray(0, 300)), { images: 1, failed: 1, encrypted: false });
+});
+
+test('groups series by examination, newest first', async () => {
+  const image = (study, date, series, number) => dicom(`${series}.1`, 1, { study, date, series, number });
+  const { series } = await load(image('2.1', '20250101', '3.1', '1'), image('2.2', '20260101', '3.2', '5'),
+    image('2.1', '20250101', '3.3', '9'), image('2.2', '20260101', '3.4', '1'), image('2.3', '', '3.5', '1'));
+  assert.deepStrictEqual(series.map(s => s.name), ['3.4', '3.2', '3.1', '3.3', '3.5']);
 });
 
 test('stops at deeply nested archives', async () => {
